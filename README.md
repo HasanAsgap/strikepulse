@@ -18,7 +18,7 @@ StrikePulse is a consumer-grade prediction-market product built on Solana for th
 
 - **Demo:** live on Vercel (https://strikepulse.vercel.app — production domain, public), verified rendering 3 Dec 15:46 WIB — devnet, SOL/BTC/ETH, durations 15m/1h/24h, burner funded 1,000 mUSDC + 0 SOL. Re-verified 4 Dec 2026: HTTP 200 + app HTML (the deployment-specific URL is auth-gated for anonymous visitors — do not link it).
 - **On-chain traction: 0 markets, 0 trades, 0 proofs so far.** `proofs/registry.json` is empty. The demo shows "No live markets yet" — that is expected until the first end-to-end run, which is **blocked on devnet SOL (builder wallet: 0 SOL)**. No market, trade, or proof is claimed until it exists on-chain with a Solscan link. **No wash trading, ever.**
-- **RPC: public devnet RPC (`https://api.devnet.solana.com`) right now.** Helius (free month) and OrbitFlare (free 7 days) are **NOT claimed yet** — the README must not read as if they are in use. Claiming either is the next ops step before judge demos (public RPC can 429 under load).
+- **RPC: Helius devnet RPC (API key `StrikePulse-devnet`, Free plan — 1M credits/month, 10 req/s), set on Vercel (Production + Preview) 4 Dec 2026.** The 1-month free Developer plan is NOT claimed (claim via Telegram @bradyowen — optional); OrbitFlare is NOT claimed. Public devnet RPC (`https://api.devnet.solana.com`) is only the fallback.
 - **Tests:** automated suite + CI (see "Tests" below). **Video: not recorded yet** — pitch (≤3 min) and technical (≤5 min) scripts are ready; recording starts once the first live market resolves (needs SOL).
 
 ## Trust model (honest — how resolution can and cannot be trusted)
@@ -63,7 +63,7 @@ npm test   # worker guard tests (node:test) + web suite (tsx --test)
 | Backend & Oracle Verifier | **TypeScript** — Vercel API routes (`/api/roll`, `/api/resolve`, `/api/markets`, `/api/proof/[id]`) + Node CJS worker (`worker/resolver.cjs`). See "Deviation from the original spec" below. |
 | Scheduler | GitHub Actions every 5 min (`.github/workflows/resolver.yml`) — the VM is ephemeral and Vercel Hobby crons only run daily |
 | On-Chain Signer Worker | Node.js **CJS** (must be CJS — `@anchor-lang/core` is CJS; Node ESM fails to import `BN`) using `PmAmmClient.fromProvider` for `send.createMarket` & `send.resolveMarket` |
-| RPC | **Public devnet RPC (`https://api.devnet.solana.com`) right now** — Helius Developer plan (free month) and OrbitFlare Developer Plan (free 7 days) are **NOT claimed yet** (claiming one is the next ops step; public RPC can 429 during judge demos). Batched reads (`fetchMarkets`), poll ≥ 15 s |
+| RPC | **Helius devnet RPC (`StrikePulse-devnet` key, Free plan)** — live on Vercel (Production + Preview) since 4 Dec 2026. Developer plan (free month) NOT claimed yet (Telegram @bradyowen); OrbitFlare NOT claimed. Batched reads (`fetchMarkets`), poll ≥ 15 s |
 
 ### Deviation from the original spec (documented, not hidden)
 
