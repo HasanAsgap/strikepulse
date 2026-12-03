@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { SolanaProviders, WalletButtons } from "@/components/providers";
 
 export const metadata: Metadata = {
   description:
@@ -14,7 +15,19 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <SolanaProviders>
+          <header className="border-b border-zinc-800 bg-zinc-950">
+            <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-3">
+              <a href="/" className="text-lg font-bold text-white">
+                StrikePulse <span className="text-xs font-normal text-zinc-500">devnet</span>
+              </a>
+              <WalletButtons />
+            </div>
+          </header>
+          {children}
+        </SolanaProviders>
+      </body>
     </html>
   );
 }

@@ -1,0 +1,131 @@
+/**
+ * StrikePulse rolling markets — naming, strike rounding, listing filter.
+ *
+ * A StrikePulse market name encodes everything the resolver and the UI need:
+ *   "SOL > 212.00 @ 2026-12-03T10:00:00Z"
+ *     ^asset  ^strike   ^expiry (ISO, == endTs)
+ *
+ * The strike is the Pyth spot price at creation, rounded to a clean increment
+ * so the market starts near 50/50 and reads like a real price-strike product.
+ */
+
+import type { MarketAccount } from "@pm-amm/sdk";
+import { marketState } from "./pm-amm-helpers";
+
+/**
+ * The SDK stores market/vault names as byte arrays (number[]). Decode to a
+ * UTF-8 string, stripping trailing NUL padding.
+ */
+export function decodeName(name: number[] | string): string {
+  if (typeof name === "string") return name;
+  const bytes = name.filter((b) => b !== 0);
+  return Buffer.from(bytes).toString("utf8");
+}
+
+export const ROLLING_ASSETS = ["SOL", "BTC", "ETH"] as const;
+export type RollingAsset = (typeof ROLLING_ASSETS)[number];
+
+/** Durations offered (seconds). On-chain minimum is 300. */
+export const ROLLING_DURATIONS = [900, 3600, 86400] as const;
+
+/** Seed liquidity (human mUSDC) the builder deposits per rolling market. */
+export const ROLLING_SEED_USDC = 20;
+
+/** Strike rounding increment per asset (keeps the strike human-readable). */
+export const STRIKE_STEP: Record<RollingAsset, number> = {
+  SOL: 1,
+  BTC: 100,
+  ETH: 10,
+};
+
+/** Strike display decimals per asset. */
+export const STRIKE_DECIMALS: Record<RollingAsset, number> = {
+  SOL: 2,
+  BTC: 2,
+  ETH: 2,
+};
+
+export function roundStrike(asset: RollingAsset, spot: number): number {
+  const step = STRIKE_STEP[asset];
+  return Math.round(spot / step) * step;
+}
+
+export function marketName(asset: RollingAsset, strike: number, endTs: number): string {
+  const iso = new Date(endTs * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
+  return `${asset} > ${strike.toFixed(STRIKE_DECIMALS[asset])} @ ${iso}`;
+}
+
+export function parseMarketName(name: string): {
+  asset: RollingAsset;
+  strike: number;
+  expiryIso: string;
+} | null {
+  const m = /^([A-Z]{3,4}) > ([0-9.]+) @ (\S+)$/.exec(name);
+  if (!m) return null;
+  if (!ROLLING_ASSETS.includes(m[1] as RollingAsset)) return null;
+  return { asset: m[1] as RollingAsset, strike: Number(m[2]), expiryIso: m[3] };
+}
+
+/** Aligned window start for a duration (e.g. 15-min markets start at :00/:15/:30/:45). */
+export function windowStart(nowSecs: number, durationSecs: number): number {
+  return Math.floor(nowSecs / durationSecs) * durationSecs;
+}
+
+export interface ListedMarket {
+  marketId: number;
+  marketPda: string;
+  name: string;
+  asset: RollingAsset;
+  strike: number;
+  endTs: number;
+  startTs: number;
+  price: number;
+  secondsLeft: number;
+  expired: boolean;
+  resolved: boolean;
+  winner: "yes" | "no" | null;
+  authority: string;
+}
+
+/** Decode a raw MarketAccount into a UI-ready row. `marketId` comes from the PDA derivation. */
+export function toListedMarket(
+  account: MarketAccount,
+  marketPda: string,
+  marketId: number,
+): ListedMarket | null {
+  const name = decodeName(account.name);
+  const parsed = parseMarketName(name);
+  if (!parsed) return null;
+  const st = marketState(account);
+  return {
+    marketId,
+    marketPda,
+    name,
+    asset: parsed.asset,
+    strike: parsed.strike,
+    endTs: account.endTs.toNumber(),
+    startTs: account.startTs.toNumber(),
+    price: st.price,
+    secondsLeft: st.secondsLeft,
+    expired: st.expired,
+    resolved: st.resolved,
+    winner: st.winner,
+    authority: account.authority.toBase58(),
+  };
+}
+
+/** StrikePulse markets are the ones our builder authority created. */
+export function isStrikePulseMarket(account: MarketAccount, builderPubkey?: string): boolean {
+  if (!parseMarketName(decodeName(account.name))) return false;
+  if (builderPubkey && account.authority.toBase58() !== builderPubkey) return false;
+  return true;
+}
+
+export function durationLabel(secs: number): string {
+  if (secs === 900) return "15m";
+  if (secs === 3600) return "1h";
+  if (secs === 86400) return "24h";
+  if (secs < 3600) return `${Math.round(secs / 60)}m`;
+  if (secs < 86400) return `${Math.round(secs / 3600)}h`;
+  return `${Math.round(secs / 86400)}d`;
+}

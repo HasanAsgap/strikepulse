@@ -1,0 +1,396 @@
+#!/usr/bin/env node
+/**
+ * StrikePulse resolver worker — rolling markets + Pyth auto-resolution.
+ *
+ * CommonJS on purpose: @anchor-lang/core is CJS; the SDK's ESM build fails
+ * under raw Node (named `BN` import). Run with `node worker/resolver.cjs`.
+ *
+ * What it does (one run):
+ *  1. ROLL — for each asset (SOL/BTC/ETH) x duration (15m/1h/24h), create a
+ *     market if no live StrikePulse market exists for that pair. Strike =
+ *     live Pyth spot, rounded clean. Seed = 20 mUSDC.
+ *  2. RESOLVE — for each expired, unresolved StrikePulse market: fetch the
+ *     official Pyth price at endTs (price + VAA), derive the side, write the
+ *     public audit proof to proofs/<marketId>.json, call resolveMarket.
+ *  3. REGISTRY — update proofs/registry.json (market list for the UI).
+ *
+ * Env:
+ *   SOLANA_RPC_URL (default https://api.devnet.solana.com)
+ *   BUILDER_KEYPAIR_JSON — JSON array of secret-key bytes (GitHub Secret)
+ *   SIGNER_KEYPAIR_PATH — local JSON keypair file (dev)
+ *   PYTH_HERMES_URL (default https://hermes.pyth.network)
+ *   PYTH_API_KEY — Pyth API key (free at https://app.pyth.com/signup).
+ *     Since the Pyth Core upgrade (26 Aug 2026) Hermes needs a Bearer key on
+ *     every request. Without it the worker falls back to the key-free
+ *     on-chain sponsored push feed (see lib/pyth.ts for the full story).
+ *   STRIKEPULSE_DRY_RUN=1 — print what would happen, send nothing.
+ *
+ * The builder keypair is DEVNET ONLY and must never be committed.
+ */
+const fs = require("fs");
+const path = require("path");
+const { Connection, Keypair, PublicKey } = require("@solana/web3.js");
+const { AnchorProvider, Wallet } = require("@anchor-lang/core");
+const { PmAmmClient } = require("@pm-amm/sdk");
+
+const RPC = process.env.SOLANA_RPC_URL || "https://api.devnet.solana.com";
+const HERMES = process.env.PYTH_HERMES_URL || "https://hermes.pyth.network";
+const PYTH_API_KEY = process.env.PYTH_API_KEY || "";
+const PROGRAM_ID = new PublicKey("GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y");
+const USDC_MINT = new PublicKey("3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ");
+const PYTH_RECEIVER_PROGRAM = new PublicKey("rec5EKMGg6MxZYaMdyBfgwp4d5rB9T1VQH5pJv5LtFJ");
+const PYTH_PUSH_PROGRAM = new PublicKey("pythWSnswVUd12oZpeFP8e9CVaEqJg25g1Vtc2biRsT");
+const PRICE_UPDATE_V2_DISCRIMINATOR = "22f123639d7ef4cd";
+const DRY_RUN = process.env.STRIKEPULSE_DRY_RUN === "1";
+
+const ASSETS = ["SOL", "BTC", "ETH"];
+const DURATIONS = [900, 3600, 86400];
+const SEED_USDC = 20;
+const STRIKE_STEP = { SOL: 1, BTC: 100, ETH: 10 };
+const FEEDS = {
+  SOL: "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+  BTC: "e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43",
+  ETH: "ff61491a931112ddf1bd8147cd1b641375f79f5825126d665480874634fd0ace",
+};
+
+// Sponsored push-feed accounts, shard 0 — PDA([shard:u16 LE, feedId], push program).
+// Verified live on devnet 3 Dec 2026 (SOL age 17 s, BTC 101 s).
+const FEED_ACCOUNTS = {
+  SOL: "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE",
+  BTC: "4cSM2e6rvbGQUFiJbqytoVMi5GgghSMr8LwVrT9VPSPo",
+  ETH: "42amVS4KgzR9rA28tkVYqVXjq9Qa8dcZQMbH5EYFX6XC",
+};
+
+function derivePriceFeedAccount(feedId, shard = 0) {
+  const shardBuf = Buffer.alloc(2);
+  shardBuf.writeUInt16LE(shard);
+  const [pda] = PublicKey.findProgramAddressSync(
+    [shardBuf, Buffer.from(feedId, "hex")],
+    PYTH_PUSH_PROGRAM,
+  );
+  return pda;
+}
+
+function decodePriceUpdateV2(data) {
+  const buf = Buffer.from(data);
+  if (buf.length < 101) throw new Error(`PriceUpdateV2 too short: ${buf.length} bytes`);
+  if (buf.subarray(0, 8).toString("hex") !== PRICE_UPDATE_V2_DISCRIMINATOR) {
+    throw new Error("not a PriceUpdateV2 account");
+  }
+  if (buf[40] !== 1) throw new Error("price update is only partly verified");
+  return {
+    feedId: buf.subarray(41, 73).toString("hex"),
+    price: buf.readBigInt64LE(73),
+    conf: buf.readBigUInt64LE(81),
+    expo: buf.readInt32LE(89),
+    publishTime: buf.readBigInt64LE(93),
+  };
+}
+
+/**
+ * Key-free spot price: read the sponsored push account straight off-chain.
+ * No Pyth credential needed — an ordinary RPC account lookup.
+ */
+async function readOnChainPrice(conn, asset) {
+  const feedId = FEEDS[asset];
+  const account = new PublicKey(FEED_ACCOUNTS[asset] ?? derivePriceFeedAccount(feedId).toBase58());
+  const info = await conn.getAccountInfo(account);
+  if (!info) throw new Error(`no Pyth price feed account at ${account.toBase58()}`);
+  if (!info.owner.equals(PYTH_RECEIVER_PROGRAM)) {
+    throw new Error(`${account.toBase58()} is not owned by the Pyth receiver program`);
+  }
+  const d = decodePriceUpdateV2(info.data);
+  if (d.feedId !== feedId) throw new Error(`${account.toBase58()} holds a different feed`);
+  const slot = await conn.getSlot("confirmed");
+  const raw = Number(d.price);
+  return {
+    source: "onchain-push",
+    asset,
+    feedId,
+    publishTime: Number(d.publishTime),
+    price: raw * Math.pow(10, d.expo),
+    rawPrice: d.price.toString(),
+    expo: d.expo,
+    conf: Number(d.conf) * Math.pow(10, d.expo),
+    account: account.toBase58(),
+    slot,
+  };
+}
+
+async function fetchPriceAtHermes(asset, publishTime) {
+  if (!PYTH_API_KEY) {
+    throw new Error("PYTH_API_KEY is not set (free at https://app.pyth.com/signup)");
+  }
+  const path = `/v2/updates/price/${publishTime}?ids[]=${FEEDS[asset]}`;
+  const res = await fetch(`${HERMES}${path}`, {
+    headers: { Authorization: `Bearer ${PYTH_API_KEY}` },
+  });
+  if (!res.ok) throw new Error(`hermes ${res.status}: ${await res.text()}`);
+  const body = await res.json();
+  const u = body.parsed?.[0];
+  if (!u) throw new Error(`no Pyth update for ${asset} at ${publishTime}`);
+  const raw = Number(u.price.price);
+  const expo = u.price.expo;
+  return {
+    source: "hermes",
+    asset,
+    feedId: FEEDS[asset],
+    publishTime: u.price.publish_time,
+    price: raw * Math.pow(10, expo),
+    rawPrice: u.price.price,
+    expo,
+    conf: Number(u.price.conf) * Math.pow(10, expo),
+    vaa: u.vaa,
+    hermesUrl: `${HERMES}${path}`,
+  };
+}
+
+/**
+ * Price proof for `asset` at `publishTime` (a market's endTs).
+ * Hermes (exact + VAA) when PYTH_API_KEY is set, else the on-chain sponsored
+ * push feed (latest published price, actual publishTime recorded in proof).
+ */
+async function fetchPriceAt(conn, asset, publishTime) {
+  if (PYTH_API_KEY) {
+    try {
+      return await fetchPriceAtHermes(asset, publishTime);
+    } catch (e) {
+      console.log(`Hermes failed (${e.message}) — falling back to on-chain push feed`);
+    }
+  }
+  return readOnChainPrice(conn, asset);
+}
+
+async function fetchSpotPrice(conn, asset) {
+  return (await readOnChainPrice(conn, asset)).price;
+}
+
+function verifyInstructions(proof) {
+  if (proof.source === "hermes" && proof.hermesUrl) {
+    return `Verify: GET ${proof.hermesUrl} — the returned price at publish_time ${proof.publishTime} must match pyth.price, and the VAA must match pyth.vaa.`;
+  }
+  return (
+    `Verify (on-chain push): read account ${proof.account} at slot ${proof.slot} ` +
+    `via devnet RPC getAccountInfo — it must be a PriceUpdateV2 owned by the Pyth receiver ` +
+    `${PYTH_RECEIVER_PROGRAM.toBase58()}, holding feed ${proof.feedId} with publish_time ` +
+    `${proof.publishTime} and price ${proof.rawPrice} * 10^${proof.expo}. ` +
+    `Note: publish_time is the latest sponsored update, not necessarily the exact endTs second ` +
+    `(devnet SOL/BTC update ~every minute; ETH can lag hours). A Pyth API key upgrades this ` +
+    `to an exact price-at-timestamp Hermes proof with VAA.`
+  );
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function decodeName(name) {
+  if (typeof name === "string") return name;
+  return Buffer.from(name.filter((b) => b !== 0)).toString("utf8");
+}
+
+function parseMarketName(name) {
+  const m = /^([A-Z]{3,4}) > ([0-9.]+) @ (\S+)$/.exec(name);
+  if (!m || !ASSETS.includes(m[1])) return null;
+  return { asset: m[1], strike: Number(m[2]), expiryIso: m[3] };
+}
+
+function roundStrike(asset, spot) {
+  const step = STRIKE_STEP[asset];
+  return Math.round(spot / step) * step;
+}
+
+function marketName(asset, strike, endTs) {
+  const iso = new Date(endTs * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
+  return `${asset} > ${strike.toFixed(2)} @ ${iso}`;
+}
+
+function loadKeypair() {
+  if (process.env.BUILDER_KEYPAIR_JSON) {
+    return Keypair.fromSecretKey(Uint8Array.from(JSON.parse(process.env.BUILDER_KEYPAIR_JSON)));
+  }
+  const p = process.env.SIGNER_KEYPAIR_PATH;
+  if (p) {
+    return Keypair.fromSecretKey(Uint8Array.from(JSON.parse(fs.readFileSync(p, "utf8"))));
+  }
+  throw new Error("no builder keypair: set BUILDER_KEYPAIR_JSON or SIGNER_KEYPAIR_PATH");
+}
+
+async function ensureFunds(conn, pubkey) {
+  const sol = await conn.getBalance(pubkey);
+  const ata = (await import("@solana/spl-token")).getAssociatedTokenAddressSync(USDC_MINT, pubkey);
+  let usdc = 0;
+  try {
+    usdc = Number((await conn.getTokenAccountBalance(ata)).value.uiAmount ?? 0);
+  } catch {
+    usdc = 0;
+  }
+  console.log(`builder ${pubkey.toBase58()} — ${(sol / 1e9).toFixed(3)} SOL · ${usdc} mUSDC`);
+  if (DRY_RUN) {
+    console.log("dry-run: skipping faucet/airdrop (no funds needed)");
+    return;
+  }
+  if (usdc < 50) {
+    console.log("claiming faucet (1,000 mUSDC)…");
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 30000);
+      const res = await fetch("https://pm-amm-devnet.vercel.app/api/faucet", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ wallet: pubkey.toBase58() }),
+        signal: ctrl.signal,
+      });
+      clearTimeout(timer);
+      const body = await res.json();
+      if (res.ok) {
+        await conn.confirmTransaction(body.signature, "confirmed");
+        console.log(`faucet ok: +${body.amount} mUSDC${body.sol ? ` +${body.sol} SOL` : ""}`);
+      } else {
+        console.log(`faucet ${res.status}: ${body.error} (continuing with current balance)`);
+      }
+    } catch (e) {
+      // A faucet failure must never crash the resolver: resolution can still
+      // run (it needs no mUSDC), and market creation retries next run.
+      console.log(`faucet unreachable (${e.message}) — continuing with current balance`);
+    }
+  }
+  if (sol < 0.05 * 1e9) {
+    console.log("low SOL — requesting devnet airdrop…");
+    try {
+      const sig = await conn.requestAirdrop(pubkey, 1 * 1e9);
+      await conn.confirmTransaction(sig, "confirmed");
+      console.log("airdrop ok: +1 SOL");
+    } catch (e) {
+      console.log(`airdrop refused (${String(e.message).split("\n")[0]}) — markets may fail on fees`);
+    }
+  }
+}
+
+async function main() {
+  const kp = loadKeypair();
+  const conn = new Connection(RPC, "confirmed");
+  const provider = new AnchorProvider(conn, new Wallet(kp), { commitment: "confirmed" });
+  const client = PmAmmClient.fromProvider(provider, PROGRAM_ID, USDC_MINT);
+  const builder = kp.publicKey.toBase58();
+  const now = Math.floor(Date.now() / 1000);
+  console.log(`StrikePulse resolver — builder ${builder} dryRun=${DRY_RUN}`);
+
+  await ensureFunds(conn, kp.publicKey);
+
+  const all = await client.fetchAllMarkets(443);
+  const ours = all.filter(({ account }) => {
+    if (!parseMarketName(decodeName(account.name))) return false;
+    return account.authority.toBase58() === builder;
+  });
+
+  // ---- ROLL ----
+  const created = [];
+  for (const asset of ASSETS) {
+    let spot;
+    try {
+      spot = await fetchSpotPrice(conn, asset);
+    } catch (e) {
+      console.log(`skip ${asset}: spot fetch failed (${e.message})`);
+      continue;
+    }
+    const strike = roundStrike(asset, spot);
+    for (const duration of DURATIONS) {
+      const live = ours.some(
+        ({ account }) =>
+          !account.resolved &&
+          account.endTs.toNumber() > now &&
+          decodeName(account.name).startsWith(`${asset} > `) &&
+          account.endTs.toNumber() - account.startTs.toNumber() === duration,
+      );
+      if (live) continue;
+      const end = now + duration;
+      const name = marketName(asset, strike, end);
+      if (DRY_RUN) {
+        console.log(`[dry-run] would create ${name}`);
+        continue;
+      }
+      try {
+        const { marketId, marketPda, signature } = await client.send.createMarket({
+          name,
+          durationSecs: duration,
+          initialPriceBps: 5000,
+          depositUsdc: SEED_USDC,
+        });
+        console.log(`created #${marketId} ${name} (${signature.slice(0, 12)}…)`);
+        created.push({ marketId, marketPda, signature, name, asset, strike, duration, endTs: end });
+        await sleep(1500); // be gentle with the public RPC
+      } catch (e) {
+        console.log(`create failed ${name}: ${e.message}`);
+      }
+    }
+  }
+
+  // ---- RESOLVE ----
+  const proofsDir = path.join(__dirname, "..", "proofs");
+  fs.mkdirSync(proofsDir, { recursive: true });
+  const registryPath = path.join(proofsDir, "registry.json");
+  let registry = { updatedAt: new Date().toISOString(), markets: [] };
+  try {
+    registry = JSON.parse(fs.readFileSync(registryPath, "utf8"));
+  } catch {
+    // first run
+  }
+  const resolved = [];
+  for (const { publicKey, account } of ours) {
+    if (account.resolved || account.endTs.toNumber() > now) continue;
+    const marketId = account.marketId.toNumber();
+    const name = decodeName(account.name);
+    const parsed = parseMarketName(name);
+    if (!parsed) continue;
+    try {
+      const endTs = account.endTs.toNumber();
+      const proof = await fetchPriceAt(conn, parsed.asset, endTs);
+      const side = proof.price > parsed.strike ? "yes" : "no";
+      let signature = "dry-run";
+      if (!DRY_RUN) {
+        signature = await client.send.resolveMarket(publicKey, side);
+      }
+      const doc = {
+        marketId,
+        marketPda: publicKey.toBase58(),
+        name,
+        asset: parsed.asset,
+        strike: parsed.strike,
+        endTs,
+        side,
+        pyth: proof,
+        resolveSignature: signature,
+        resolvedAt: new Date().toISOString(),
+        verify: verifyInstructions(proof),
+      };
+      fs.writeFileSync(path.join(proofsDir, `${marketId}.json`), JSON.stringify(doc, null, 2));
+      console.log(`resolved #${marketId} ${name} -> ${side.toUpperCase()} @ ${proof.price} (${signature.slice(0, 12)}…)`);
+      resolved.push(doc);
+      await sleep(1500);
+    } catch (e) {
+      console.log(`resolve failed #${marketId} ${name}: ${e.message}`);
+    }
+  }
+
+  // ---- REGISTRY ----
+  const fresh = await client.fetchAllMarkets(443);
+  const rows = fresh
+    .filter(({ account }) => parseMarketName(decodeName(account.name)) && account.authority.toBase58() === builder)
+    .map(({ publicKey, account }) => ({
+      marketId: account.marketId.toNumber(),
+      marketPda: publicKey.toBase58(),
+      name: decodeName(account.name),
+      startTs: account.startTs.toNumber(),
+      endTs: account.endTs.toNumber(),
+      resolved: account.resolved,
+      winningSide: account.winningSide,
+    }))
+    .sort((a, b) => b.endTs - a.endTs);
+  registry = { updatedAt: new Date().toISOString(), markets: rows };
+  fs.writeFileSync(registryPath, JSON.stringify(registry, null, 2));
+  console.log(`done: created ${created.length}, resolved ${resolved.length}, registry ${rows.length} markets`);
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

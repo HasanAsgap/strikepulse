@@ -1,0 +1,115 @@
+"use client";
+
+/**
+ * Live market list — polls /api/markets every 15 s (public devnet RPC
+ * rate-limits harder than that). Groups by duration, newest first.
+ */
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import type { ListedMarket } from "@/lib/markets";
+import { durationLabel } from "@/lib/markets";
+
+function fmtPct(p: number): string {
+  return `${(p * 100).toFixed(1)}%`;
+}
+
+function countdown(secs: number): string {
+  if (secs <= 0) return "expired";
+  const h = Math.floor(secs / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  const s = secs % 60;
+  if (h > 0) return `${h}h ${m}m left`;
+  if (m > 0) return `${m}m ${s}s left`;
+  return `${s}s left`;
+}
+
+export default function MarketsList() {
+  const [markets, setMarkets] = useState<ListedMarket[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      try {
+        const res = await fetch("/api/markets");
+        const body = (await res.json()) as { ok: boolean; markets?: ListedMarket[]; error?: string };
+        if (!alive) return;
+        if (body.ok && body.markets) {
+          setMarkets(body.markets);
+          setError(null);
+        } else {
+          setError(body.error ?? "failed to load markets");
+        }
+      } catch (e) {
+        if (alive) setError(e instanceof Error ? e.message : String(e));
+      } finally {
+        if (alive) setLoading(false);
+      }
+    };
+    void load();
+    const t = setInterval(load, 15000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, []);
+
+  if (loading) return <p className="mt-4 text-sm text-zinc-500">Loading live markets…</p>;
+  if (error) return <p className="mt-4 text-sm text-rose-400">Could not load markets: {error}</p>;
+  if (markets.length === 0) {
+    return (
+      <p className="mt-4 text-sm text-zinc-500">
+        No live markets yet — the rolling scheduler creates SOL/BTC/ETH strikes every few
+        minutes. Check back shortly, or create one yourself.
+      </p>
+    );
+  }
+
+  const live = markets.filter((m) => !m.resolved);
+  const resolved = markets.filter((m) => m.resolved);
+
+  return (
+    <div className="mt-4 space-y-3">
+      {live.map((m) => (
+        <Link key={m.marketPda} href={`/market/${m.marketId}`} className="block">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-900 px-5 py-4 hover:border-emerald-600">
+            <div>
+              <p className="font-semibold">
+                {m.asset} &gt; {m.strike.toFixed(2)}{" "}
+                <span className="text-zinc-500">· {durationLabel(m.endTs - m.startTs)}</span>
+              </p>
+              <p className="text-sm text-zinc-400">
+                Expires {new Date(m.endTs * 1000).toLocaleString()} · {countdown(m.secondsLeft)}
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-xl font-bold text-emerald-400">{fmtPct(m.price)} YES</p>
+              <p className="text-xs text-zinc-500">#{m.marketId}</p>
+            </div>
+          </div>
+        </Link>
+      ))}
+      {resolved.length > 0 && (
+        <details className="rounded-2xl border border-zinc-800 bg-zinc-900 px-5 py-4">
+          <summary className="cursor-pointer text-sm font-semibold">
+            Recently resolved ({resolved.length})
+          </summary>
+          <ul className="mt-3 space-y-2 text-sm text-zinc-400">
+            {resolved.slice(0, 10).map((m) => (
+              <li key={m.marketPda}>
+                <Link href={`/market/${m.marketId}`} className="underline">
+                  {m.asset} &gt; {m.strike.toFixed(2)}
+                </Link>{" "}
+                — {m.winner?.toUpperCase()} won ·{" "}
+                <a href={`/api/proof/${m.marketId}`} target="_blank" rel="noreferrer" className="underline">
+                  proof
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  );
+}

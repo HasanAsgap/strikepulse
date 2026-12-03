@@ -4,6 +4,8 @@
 > Vonis juri Neon: **NO-GO paralel 2–5 Des / CONDITIONAL GO 6–8 Des** (skor peluang 3,5/10; kelayakan teknis 7,5/10; Main Track 2,0/10; PREDICT 4,0/10).
 > **Jadwal build: 6–8 Des 2026** (setelah Zyrelyx submit 6 Des). Submit sebelum **9 Des 04:00 WIB** (8 Des 21:00 UTC).
 > Deadline ini dari data resmi server (update 30 Nov 22:50 UTC) — **WAJIB verifikasi ulang banner countdown resmi setelah launch 1 Des 20:30 WIB**.
+>
+> **KOREKSI HADIAH (terverifikasi live 3 Des 2026, hackathons.solana.com): Main Track sekarang $50.000 total, 6 tempat berbayar — 1st $9.900, 2nd $9.000, 3rd $8.500, 4th $8.000, 5th $7.500, 6th $7.100 — BUKAN $100.000/3 tempat seperti riset 1 Des. Ini memperbaiki peluang masuk tempat berbayar (6 kursi, bukan 3). Juri Main Track: Solana Foundation + World + Phoenix + Solflare (baru). Bounty baru: Helius — 1 bulan Developer plan gratis (klaim: daftar dashboard.helius.dev + pesan Brady @bradyowen di Telegram) sebagai alternatif OrbitFlare. Build DILANJUTKAN 3 Des 08:05 WIB atas perintah eksplisit AL ("semua project besar wajib submit") — go-ahead melewati security notice git clone.**
 
 ## Identitas proyek
 - Nama: **StrikePulse**
@@ -11,8 +13,9 @@
 - Repo: https://github.com/HasanAsgap/strikepulse (PUBLIK — wajib untuk bounty PREDICT)
 - Nama: HASAN ASGAP, email: aldyfitry67@gmail.com (jangan pernah FITHRIYAH / masaldie71@gmail.com)
 
-## Konsep (Dual-Track: Main Track $100K + Bounty PREDICT $1K)
+## Konsep (Dual-Track: Main Track $50K + Bounty PREDICT $1K)
 Satu produk consumer-grade di atas `@pm-amm/sdk` (0 Rust) yang kuat di mata juri Main Track sekaligus memenuhi semua syarat teknis bounty PREDICT.
+> **KOREKSI (3 Des 2026, terverifikasi live): Main Track $50.000 total, 6 tempat berbayar (1st $9.900, 2nd $9.000, 3rd $8.500, 4th $8.000, 5th $7.500, 6th $7.100). Juri: Solana Foundation + World + Phoenix + Solflare.**
 
 ### Fitur inti (MVP)
 1. **Rolling binary price markets (15 mnt / 1 jam / 24 jam)** untuk SOL, BTC, ETH — mis. "SOL > $X pada HH:MM UTC?" — dibuat & diselesaikan otomatis 24/7 tanpa operator. (Batas minimum durasi on-chain: 300 detik.)
