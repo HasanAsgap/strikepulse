@@ -9,6 +9,7 @@
     "api:run": "cd apps/api && uvicorn main:app --host 0.0.0.0 --port 8000",
     "signer:build": "npm --workspace apps/signer run build",
     "signer:dev": "npm --workspace apps/signer run dev",
+    "test": "node --test worker/tests/*.test.cjs && npm --workspace apps/web run test",
     "web:build": "npm --workspace apps/web run build",
     "web:dev": "npm --workspace apps/web run dev"
   },

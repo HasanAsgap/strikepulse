@@ -63,6 +63,9 @@ export const PYTH_FEEDS: Record<string, string> = {
   SOL: "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
   BTC: "e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43",
   ETH: "ff61491a931112ddf1bd8147cd1b641375f79f5825126d665480874634fd0ace",
+  // JUP/USD — verified from the Hermes price_feeds list 4 Dec 2026
+  // (symbol Crypto.JUP/USD). Configured; no JUP market exists yet.
+  JUP: "0a0408d619e9380abad35060f9192039ed5042fa6f82301d0e48bb52be830996",
 };
 
 /** Sponsored push-feed accounts, shard 0 (derived, verified live). */
@@ -70,6 +73,9 @@ export const PYTH_FEED_ACCOUNTS: Record<string, string> = {
   SOL: "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE",
   BTC: "4cSM2e6rvbGQUFiJbqytoVMi5GgghSMr8LwVrT9VPSPo",
   ETH: "42amVS4KgzR9rA28tkVYqVXjq9Qa8dcZQMbH5EYFX6XC",
+  // JUP account is DERIVED from the feed ID (same PDA formula, bump 252) —
+  // not yet read live on-chain. The resolver fails loudly if it is absent.
+  JUP: "7dbob1psH1iZBS7qPsm3Kwbf5DzSXK8Jyg31CTgTnxH5",
 };
 
 export interface PythPriceProof {
@@ -111,7 +117,8 @@ export function derivePriceFeedAccount(feedId: string, shard = 0): PublicKey {
   return pda;
 }
 
-function decodePriceUpdateV2(data: Buffer | Uint8Array): {
+/** Exported for tests: decode a PriceUpdateV2 account buffer. */
+export function decodePriceUpdateV2(data: Buffer | Uint8Array): {
   feedId: string;
   price: bigint;
   conf: bigint;
@@ -289,5 +296,8 @@ export function verifyInstructions(proof: PythPriceProof): string {
 export function parseMarketName(name: string): { asset: string; strike: number } | null {
   const m = /^([A-Z]{3,4}) > ([0-9.]+) @ /.exec(name);
   if (!m) return null;
+  // Only assets with a configured Pyth feed can ever be resolved — anything
+  // else is not a StrikePulse market (keeps this in sync with markets.ts).
+  if (!(m[1] in PYTH_FEEDS)) return null;
   return { asset: m[1], strike: Number(m[2]) };
 }

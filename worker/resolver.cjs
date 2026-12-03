@@ -32,6 +32,7 @@ const path = require("path");
 const { Connection, Keypair, PublicKey } = require("@solana/web3.js");
 const { AnchorProvider, Wallet } = require("@anchor-lang/core");
 const { PmAmmClient } = require("@pm-amm/sdk");
+const { evaluateResolveGuard, formatDecisionLog } = require("./resolver-lib.cjs");
 
 const RPC = process.env.SOLANA_RPC_URL || "https://api.devnet.solana.com";
 const HERMES = process.env.PYTH_HERMES_URL || "https://hermes.pyth.network";
@@ -51,6 +52,9 @@ const FEEDS = {
   SOL: "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
   BTC: "e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43",
   ETH: "ff61491a931112ddf1bd8147cd1b641375f79f5825126d665480874634fd0ace",
+  // JUP/USD — verified from the Hermes price_feeds list 4 Dec 2026
+  // (symbol Crypto.JUP/USD). Configured; no JUP market exists yet.
+  JUP: "0a0408d619e9380abad35060f9192039ed5042fa6f82301d0e48bb52be830996",
 };
 
 // Sponsored push-feed accounts, shard 0 — PDA([shard:u16 LE, feedId], push program).
@@ -59,6 +63,9 @@ const FEED_ACCOUNTS = {
   SOL: "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE",
   BTC: "4cSM2e6rvbGQUFiJbqytoVMi5GgghSMr8LwVrT9VPSPo",
   ETH: "42amVS4KgzR9rA28tkVYqVXjq9Qa8dcZQMbH5EYFX6XC",
+  // JUP account is DERIVED from the feed ID (same PDA formula, bump 252) —
+  // not yet read live on-chain. The resolver fails loudly if it is absent.
+  JUP: "7dbob1psH1iZBS7qPsm3Kwbf5DzSXK8Jyg31CTgTnxH5",
 };
 
 function derivePriceFeedAccount(feedId, shard = 0) {
@@ -344,6 +351,14 @@ async function main() {
     try {
       const endTs = account.endTs.toNumber();
       const proof = await fetchPriceAt(conn, parsed.asset, endTs);
+      // GUARD: never resolve on a stale or low-confidence price. A skipped
+      // market can be retried next run; a wrongly resolved one cannot be undone.
+      const decision = evaluateResolveGuard(proof, endTs);
+      console.log(formatDecisionLog(marketId, decision));
+      if (!decision.ok) {
+        console.log(`skip #${marketId} ${name}: ${decision.reason} (no resolveMarket call)`);
+        continue;
+      }
       const side = proof.price > parsed.strike ? "yes" : "no";
       let signature = "dry-run";
       if (!DRY_RUN) {

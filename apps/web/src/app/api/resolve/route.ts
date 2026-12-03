@@ -16,6 +16,7 @@
 import { NextResponse } from "next/server";
 import { PublicKey } from "@solana/web3.js";
 import { fetchPriceAt, parseMarketName, resolveSide, verifyInstructions } from "@/lib/pyth";
+import { evaluateResolveGuard, formatDecisionLog } from "@/lib/resolve-guard";
 import { decodeName, isStrikePulseMarket } from "@/lib/markets";
 import { getBuilderClient, requireCronSecret } from "@/lib/server";
 import { mkdirSync, writeFileSync } from "fs";
@@ -53,6 +54,14 @@ export async function POST(req: Request) {
       try {
         const endTs = account.endTs.toNumber();
         const proof = await fetchPriceAt(parsed.asset, endTs);
+        // GUARD: never resolve on a stale or low-confidence price. A skipped
+        // market can be retried next run; a wrongly resolved one cannot be undone.
+        const decision = evaluateResolveGuard(proof, endTs);
+        console.log(formatDecisionLog(marketId, decision));
+        if (!decision.ok) {
+          failed.push({ marketId, error: `guard refused: ${decision.reason}`, proof });
+          continue;
+        }
         const side = resolveSide(proof.price, parsed.strike);
         const signature = await client.send.resolveMarket(publicKey, side);
         const proofDoc = {

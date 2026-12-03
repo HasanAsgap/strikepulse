@@ -8,7 +8,34 @@ StrikePulse is a consumer-grade prediction-market product built on Solana for th
 - **Judges:** Solana Foundation + World + Phoenix + Solflare
 - **Bounty:** PREDICT $1,000 investment + Backable raise support up to $25K
 - **Deadline:** submit before **9 Dec 2026 04:00 WIB** (8 Dec 21:00 UTC)
-- **Status:** build sprint 3–8 Dec 2026 — live demo: (Vercel URL added on deploy)
+- **Status:** build sprint 3–8 Dec 2026 — live demo: https://strikepulse-3fxm8k59n-hasan-asgap.vercel.app
+
+## Live status (honest, 4 Dec 2026)
+
+- **Demo:** live on Vercel (link above), verified rendering 3 Dec 15:46 WIB — devnet, SOL/BTC/ETH, durations 15m/1h/24h, burner funded 1,000 mUSDC + 0 SOL.
+- **On-chain traction: 0 markets, 0 trades, 0 proofs so far.** `proofs/registry.json` is empty. The demo shows "No live markets yet" — that is expected until the first end-to-end run, which is **blocked on devnet SOL (builder wallet: 0 SOL)**. No market, trade, or proof is claimed until it exists on-chain with a Solscan link. **No wash trading, ever.**
+- **RPC: public devnet RPC (`https://api.devnet.solana.com`) right now.** Helius (free month) and OrbitFlare (free 7 days) are **NOT claimed yet** — the README must not read as if they are in use. Claiming either is the next ops step before judge demos (public RPC can 429 under load).
+- **Tests:** automated suite + CI (see "Tests" below). **Video: not recorded yet** — pitch (≤3 min) and technical (≤5 min) scripts are ready; recording starts once the first live market resolves (needs SOL).
+
+## Trust model (honest — how resolution can and cannot be trusted)
+
+StrikePulse does **not** have on-chain PDA resolution authority. The resolver is a **keeper wallet** (the devnet builder wallet): it reads the official Pyth price at a market's `endTs`, publishes the proof, and calls `resolveMarket`. Two rival entries (Strike by predestinator and by VladimirRadev) use on-chain PDA authority, where only the program can resolve and only from a Pyth price that passes on-chain checks — that is strictly stronger enforcement than ours, and we do not pretend otherwise.
+
+What makes our resolution verifiable anyway:
+
+1. **Every resolution publishes a public proof** (`proofs/<marketId>.json`, also at `/api/proof/<id>` and `/proof/<id>`): the Pyth price, its publish time, the VAA (Hermes) or the sponsored push account + slot (on-chain fallback), the resolve transaction, and step-by-step re-verification instructions.
+2. **Guard before every resolve** (`apps/web/src/lib/resolve-guard.ts`, mirrored in `worker/resolver-lib.cjs`): a market is resolved only if the Pyth price is fresh around `endTs` (Hermes: publish time within [endTs, endTs+120s]; on-chain push: within [endTs−900s, endTs+300s]) and the confidence interval is ≤5% of the price. A stale or low-confidence price is **skipped, never resolved** — the skip and its reason are logged. The proof always records which source was used, never silently substituting one for the other.
+3. **Upgrade path:** PDA authority (a program that only resolves from a Wormhole-verified Pyth PriceUpdateV2 inside the expiry window) is the documented next step; it was **not** built in this sprint because it needs on-chain testing with SOL we do not have yet. Building it untested would be less trustworthy than the guarded keeper + public proof we ship now.
+
+## Tests (65/65 passing, run 4 Dec 2026 from a clean checkout)
+
+```bash
+npm test   # worker guard tests (node:test) + web suite (tsx --test)
+```
+
+- **65 tests, 0 failures:** swap math (`quoteSwap` all 6 directions, 2% fee, L_eff decay), market naming/parsing, Pyth feed IDs + PDA derivation (SOL/BTC/ETH/USDC vectors reproduced exactly; JUP derived), PriceUpdateV2 decoding, USDC unit conversions, resolve-guard windows (Hermes +120s, push −900s/+300s, conf ≤5%).
+- **CI:** `.github/workflows/test.yml` runs `npm test` + `npm run web:build` on every push/PR.
+- The test count above is the count the suite actually reports — if you re-run `npm test` from a clean clone and get a different number, the README is out of date, not the suite.
 
 ## What it does
 
@@ -32,7 +59,7 @@ StrikePulse is a consumer-grade prediction-market product built on Solana for th
 | Backend & Oracle Verifier | **TypeScript** — Vercel API routes (`/api/roll`, `/api/resolve`, `/api/markets`, `/api/proof/[id]`) + Node CJS worker (`worker/resolver.cjs`). See "Deviation from the original spec" below. |
 | Scheduler | GitHub Actions every 5 min (`.github/workflows/resolver.yml`) — the VM is ephemeral and Vercel Hobby crons only run daily |
 | On-Chain Signer Worker | Node.js **CJS** (must be CJS — `@anchor-lang/core` is CJS; Node ESM fails to import `BN`) using `PmAmmClient.fromProvider` for `send.createMarket` & `send.resolveMarket` |
-| RPC | Helius Developer plan (free month) or OrbitFlare Developer Plan (free 7 days) — never public devnet RPC alone (frequent 429 during judge demos); batched reads (`fetchMarkets`), poll ≥ 15 s |
+| RPC | **Public devnet RPC (`https://api.devnet.solana.com`) right now** — Helius Developer plan (free month) and OrbitFlare Developer Plan (free 7 days) are **NOT claimed yet** (claiming one is the next ops step; public RPC can 429 during judge demos). Batched reads (`fetchMarkets`), poll ≥ 15 s |
 
 ### Deviation from the original spec (documented, not hidden)
 
@@ -43,7 +70,7 @@ The original BUILD-SPEC planned a Python + FastAPI backend. That was replaced wi
 - **Program ID:** `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y` (IDENTICAL on devnet & mainnet — a wrong mint/RPC can burn mainnet funds; config is split strictly, default is DEVNET)
 - **Devnet mock USDC:** `3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ`
 - **Mainnet real USDC:** `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`
-- **Pyth feeds:** SOL `ef0d8b6f…`, BTC `e62df6c8…`, ETH `ff61491a…` (full IDs in `apps/web/src/lib/pyth.ts`)
+- **Pyth feeds:** SOL `ef0d8b6f…`, BTC `e62df6c8…`, ETH `ff61491a…`, JUP `0a0408d6…` (full IDs in `apps/web/src/lib/pyth.ts`). **JUP feed is configured but no JUP market exists yet** — JUP markets are enabled only after the first SOL/BTC/ETH end-to-end run succeeds.
 
 ## Repository layout
 

@@ -79,6 +79,9 @@ export default function MarketPage({ params }: { params: { id: string } }) {
         {market.resolved && (
           <section className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
             <h2 className="text-lg font-semibold">Pyth audit proof</h2>
+            <p className="mt-1 text-sm text-zinc-400">
+              Full proof page: <a className="underline" href={`/proof/${market.marketId}`}>/proof/{market.marketId}</a>
+            </p>
             {proof ? (
               <pre className="mt-3 overflow-auto rounded-xl bg-zinc-950 p-4 text-xs text-zinc-300">
                 {JSON.stringify(proof, null, 2)}

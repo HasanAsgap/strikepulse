@@ -1,0 +1,173 @@
+"use client";
+
+/**
+ * Proof page — the public, human-readable Pyth audit proof for one market.
+ *
+ * Shows the price, the VAA (Hermes) or the sponsored push account + slot
+ * (on-chain fallback), the resolve transaction, and the exact steps anyone
+ * can follow to re-verify the proof independently. If no proof exists yet
+ * the page says so honestly instead of inventing one.
+ */
+import { useEffect, useState } from "react";
+
+interface PythProof {
+  source: "hermes" | "onchain-push";
+  asset: string;
+  feedId: string;
+  publishTime: number;
+  price: number;
+  rawPrice: string;
+  expo: number;
+  conf: number;
+  vaa?: string;
+  hermesUrl?: string;
+  account?: string;
+  slot?: number;
+}
+
+interface ProofDoc {
+  marketId: number;
+  marketPda: string;
+  name: string;
+  asset: string;
+  strike: number;
+  endTs: number;
+  side: "yes" | "no";
+  pyth: PythProof;
+  resolveSignature: string;
+  resolvedAt: string;
+  verify: string;
+}
+
+function fmtTs(ts: number): string {
+  return new Date(ts * 1000).toISOString().replace("T", " ").replace("Z", " UTC");
+}
+
+function short(s: string, n = 24): string {
+  return s.length > n * 2 ? `${s.slice(0, n)}…${s.slice(-n)}` : s;
+}
+
+export default function ProofPage({ params }: { params: { id: string } }) {
+  const [proof, setProof] = useState<ProofDoc | null>(null);
+  const [state, setState] = useState<"loading" | "missing" | "ready" | "error">("loading");
+  const [error, setError] = useState<string | null>(null);
+  const id = Number(params.id);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const res = await fetch(`/api/proof/${id}`);
+        if (!alive) return;
+        if (res.status === 404) {
+          setState("missing");
+          return;
+        }
+        if (!res.ok) throw new Error(`proof request failed: ${res.status}`);
+        setProof((await res.json()) as ProofDoc);
+        setState("ready");
+      } catch (e) {
+        if (alive) {
+          setError(e instanceof Error ? e.message : String(e));
+          setState("error");
+        }
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [id]);
+
+  if (state === "loading") {
+    return <main className="mx-auto max-w-5xl px-6 py-10 text-zinc-500">Loading proof…</main>;
+  }
+  if (state === "error") {
+    return <main className="mx-auto max-w-5xl px-6 py-10 text-rose-400">{error}</main>;
+  }
+  if (state === "missing" || !proof) {
+    return (
+      <main className="min-h-screen bg-zinc-950 text-zinc-100">
+        <div className="mx-auto max-w-5xl px-6 py-10">
+          <a href="/" className="text-sm text-zinc-400 underline">← All markets</a>
+          <h1 className="mt-4 text-3xl font-bold">Proof for market #{id}</h1>
+          <p className="mt-3 text-zinc-400">
+            No proof exists for this market yet. A proof is published only after
+            the market expires and the resolver resolves it from the official
+            Pyth price at its end time. Unresolved markets have no proof —
+            that is by design, not a missing file.
+          </p>
+          <p className="mt-2 text-sm text-zinc-500">
+            Market detail: <a className="underline" href={`/market/${id}`}>/market/{id}</a>
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  const p = proof.pyth;
+  return (
+    <main className="min-h-screen bg-zinc-950 text-zinc-100">
+      <div className="mx-auto max-w-5xl px-6 py-10">
+        <a href="/" className="text-sm text-zinc-400 underline">← All markets</a>
+        <h1 className="mt-4 text-3xl font-bold">Proof — market #{proof.marketId}</h1>
+        <p className="mt-1 text-zinc-400">{proof.name}</p>
+
+        <section className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
+          <h2 className="text-lg font-semibold">Outcome</h2>
+          <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+            <div><dt className="text-zinc-500">Side resolved</dt><dd className="font-mono text-lg font-bold">{proof.side.toUpperCase()}</dd></div>
+            <div><dt className="text-zinc-500">Strike</dt><dd className="font-mono">${proof.strike.toFixed(2)} {proof.asset}</dd></div>
+            <div><dt className="text-zinc-500">Pyth price at expiry</dt><dd className="font-mono">${p.price} {proof.asset}</dd></div>
+            <div><dt className="text-zinc-500">Confidence interval</dt><dd className="font-mono">±${p.conf} ({((p.conf / p.price) * 100).toFixed(2)}% of price)</dd></div>
+            <div><dt className="text-zinc-500">Market end time</dt><dd className="font-mono">{fmtTs(proof.endTs)}</dd></div>
+            <div><dt className="text-zinc-500">Price publish time</dt><dd className="font-mono">{fmtTs(p.publishTime)}</dd></div>
+            <div><dt className="text-zinc-500">Resolved at</dt><dd className="font-mono">{proof.resolvedAt}</dd></div>
+            <div><dt className="text-zinc-500">Resolve transaction</dt><dd><a className="font-mono underline" href={`https://solscan.io/tx/${proof.resolveSignature}?cluster=devnet`} target="_blank" rel="noreferrer">{short(proof.resolveSignature, 16)}</a></dd></div>
+          </dl>
+        </section>
+
+        <section className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
+          <h2 className="text-lg font-semibold">Pyth price source</h2>
+          <p className="mt-2 text-sm text-zinc-300">
+            Source: <span className="font-mono font-bold">{p.source === "hermes" ? "Hermes — exact price at expiry + VAA" : "On-chain sponsored push feed (latest published price)"}</span>
+          </p>
+          <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+            <div><dt className="text-zinc-500">Feed ID</dt><dd className="break-all font-mono text-xs">{p.feedId}</dd></div>
+            <div><dt className="text-zinc-500">Raw price / exponent</dt><dd className="font-mono">{p.rawPrice} × 10^{p.expo}</dd></div>
+            {p.vaa && (
+              <div className="sm:col-span-2"><dt className="text-zinc-500">VAA (Wormhole attestation)</dt><dd className="break-all font-mono text-xs">{p.vaa}</dd></div>
+            )}
+            {p.hermesUrl && (
+              <div className="sm:col-span-2"><dt className="text-zinc-500">Hermes URL (re-fetch the update)</dt><dd><a className="break-all font-mono text-xs underline" href={p.hermesUrl} target="_blank" rel="noreferrer">{p.hermesUrl}</a></dd></div>
+            )}
+            {p.account && (
+              <div><dt className="text-zinc-500">Sponsored push account</dt><dd><a className="font-mono text-xs underline" href={`https://solscan.io/account/${p.account}?cluster=devnet`} target="_blank" rel="noreferrer">{short(p.account, 16)}</a></dd></div>
+            )}
+            {p.slot !== undefined && (
+              <div><dt className="text-zinc-500">Slot read at</dt><dd className="font-mono">{p.slot}</dd></div>
+            )}
+          </dl>
+          {p.source === "onchain-push" && (
+            <p className="mt-3 text-sm text-amber-300">
+              Note: this proof uses the latest sponsored push update, not necessarily
+              the price at the exact expiry second (devnet SOL/BTC update ~every
+              minute; ETH can lag hours). The publish time above makes that lag
+              transparent. A Pyth API key upgrades future proofs to exact
+              price-at-timestamp Hermes proofs with VAA.
+            </p>
+          )}
+        </section>
+
+        <section className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
+          <h2 className="text-lg font-semibold">Re-verify this proof yourself</h2>
+          <p className="mt-2 text-sm text-zinc-300">{proof.verify}</p>
+          <p className="mt-3 text-sm text-zinc-500">
+            Raw proof JSON: <a className="underline" href={`/api/proof/${proof.marketId}`} target="_blank" rel="noreferrer">/api/proof/{proof.marketId}</a>
+            {" · "}Market: <a className="underline" href={`/market/${proof.marketId}`}>/market/{proof.marketId}</a>
+            {" · "}Market account: <a className="underline" href={`https://solscan.io/account/${proof.marketPda}?cluster=devnet`} target="_blank" rel="noreferrer">Solscan</a>
+          </p>
+        </section>
+      </div>
+    </main>
+  );
+}

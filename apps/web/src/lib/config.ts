@@ -30,6 +30,8 @@ export const RPC_URL =
 
 // Rolling market durations offered in the UI (seconds). On-chain minimum: 300.
 export const MARKET_DURATIONS = [900, 3600, 86400] as const;
+// JUP feed is configured in lib/pyth.ts but NOT in this list — no JUP market
+// exists yet. Enable only after the first SOL/BTC/ETH end-to-end run succeeds.
 export const MARKET_ASSETS = ["SOL", "BTC", "ETH"] as const;
 
 // pm-AMM fee (2%) — used by quoteSwap(); never use estimateSwapOutput.

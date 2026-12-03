@@ -32,17 +32,21 @@ export const ROLLING_DURATIONS = [900, 3600, 86400] as const;
 export const ROLLING_SEED_USDC = 20;
 
 /** Strike rounding increment per asset (keeps the strike human-readable). */
-export const STRIKE_STEP: Record<RollingAsset, number> = {
+export const STRIKE_STEP: Record<string, number> = {
   SOL: 1,
   BTC: 100,
   ETH: 10,
+  // JUP (~$0.22): configured, no JUP market exists yet. Enable by adding
+  // "JUP" to ROLLING_ASSETS + the resolver's ASSETS after the first E2E run.
+  JUP: 0.01,
 };
 
 /** Strike display decimals per asset. */
-export const STRIKE_DECIMALS: Record<RollingAsset, number> = {
+export const STRIKE_DECIMALS: Record<string, number> = {
   SOL: 2,
   BTC: 2,
   ETH: 2,
+  JUP: 2,
 };
 
 export function roundStrike(asset: RollingAsset, spot: number): number {
