@@ -8,11 +8,15 @@ StrikePulse is a consumer-grade prediction-market product built on Solana for th
 - **Judges:** Solana Foundation + World + Phoenix + Solflare
 - **Bounty:** PREDICT $1,000 investment + Backable raise support up to $25K
 - **Deadline:** submit before **9 Dec 2026 04:00 WIB** (8 Dec 21:00 UTC)
-- **Status:** build sprint 3–8 Dec 2026 — live demo: https://strikepulse-3fxm8k59n-hasan-asgap.vercel.app
+- **Status:** build sprint 3–8 Dec 2026 — live demo: https://strikepulse.vercel.app
+  (production domain, public — verified 200 + renders 4 Dec 2026; the
+  deployment-specific URL `strikepulse-3fxm8k59n-hasan-asgap.vercel.app`
+  serves the same build but sits behind Vercel Authentication for anonymous
+  visitors, so always link the production domain)
 
 ## Live status (honest, 4 Dec 2026)
 
-- **Demo:** live on Vercel (link above), verified rendering 3 Dec 15:46 WIB — devnet, SOL/BTC/ETH, durations 15m/1h/24h, burner funded 1,000 mUSDC + 0 SOL.
+- **Demo:** live on Vercel (https://strikepulse.vercel.app — production domain, public), verified rendering 3 Dec 15:46 WIB — devnet, SOL/BTC/ETH, durations 15m/1h/24h, burner funded 1,000 mUSDC + 0 SOL. Re-verified 4 Dec 2026: HTTP 200 + app HTML (the deployment-specific URL is auth-gated for anonymous visitors — do not link it).
 - **On-chain traction: 0 markets, 0 trades, 0 proofs so far.** `proofs/registry.json` is empty. The demo shows "No live markets yet" — that is expected until the first end-to-end run, which is **blocked on devnet SOL (builder wallet: 0 SOL)**. No market, trade, or proof is claimed until it exists on-chain with a Solscan link. **No wash trading, ever.**
 - **RPC: public devnet RPC (`https://api.devnet.solana.com`) right now.** Helius (free month) and OrbitFlare (free 7 days) are **NOT claimed yet** — the README must not read as if they are in use. Claiming either is the next ops step before judge demos (public RPC can 429 under load).
 - **Tests:** automated suite + CI (see "Tests" below). **Video: not recorded yet** — pitch (≤3 min) and technical (≤5 min) scripts are ready; recording starts once the first live market resolves (needs SOL).

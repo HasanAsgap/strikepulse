@@ -33,23 +33,26 @@ curl -s -o /dev/null -w "proof-missing: %{http_code}\n" http://localhost:3100/ap
 kill %1
 
 # 6. Demo live (Vercel — jangan rusak)
-curl -s -o /dev/null -w "vercel demo: %{http_code}\n" https://strikepulse-3fxm8k59n-hasan-asgap.vercel.app
-# HARUS: 200.
+curl -s -o /dev/null -w "vercel demo: %{http_code}\n" https://strikepulse.vercel.app
+# HARUS: 200. (JANGAN pakai URL deployment-spesifik
+# strikepulse-3fxm8k59n-hasan-asgap.vercel.app — URL itu di balik Vercel
+# Authentication untuk pengunjung anonim dan mengembalikan 302.)
 ```
 
 ## Hasil yang dicatat (isi setelah menjalankan — JANGAN isi dari ingatan)
 
 | Item | Hasil (4 Des 2026) |
 |---|---|
-| HEAD yang diuji | `[ISI — git log -1 dari clone bersih]` |
-| `npm ci` | `[ISI — exit code]` |
-| `npm test` (worker) | 6/6 ✅ (4 Des 2026, dijalankan lokal — ulangi dari clone bersih) |
-| `npm test` (web) | 59/59 ✅ (4 Des 2026, dijalankan lokal — ulangi dari clone bersih) |
-| `npm run web:build` | ✅ 6/6 static pages, 9 routes, 0 type error (4 Des 2026) |
-| Smoke home `/` | `[ISI]` |
-| Smoke `/api/markets` | `[ISI]` |
-| Smoke `/api/proof/999999` | `[ISI — harap 404 jujur]` |
-| Demo Vercel | `[ISI — harap 200]` |
+| HEAD yang diuji | `1b4eb95` — "maximize: 65/65 tests + CI, proof page, resolve guard, JUP feed, honest README" (clone bersih dari GitHub; tree diekstrak via `git archive HEAD`) |
+| `npm ci` | exit 0 — 1.281 paket (5 mnt). Catatan: `/tmp` penuh saat pertama coba (ENOSPC, tmpfs 512M 100%) — judge-run dipindah ke tree `git archive` di home fs; `/tmp` dibersihkan ke 33%. |
+| `npm test` (worker) | 6/6 ✅ |
+| `npm test` (web) | 59/59 ✅ |
+| `npm run web:build` | ✅ 6/6 static pages, 9 routes, 0 type error |
+| Smoke home `/` | 200 ✅ |
+| Smoke `/api/markets` | 200 ✅ — `{"ok":true,"count":0,"markets":[]}` (jujur: 0 market, tanpa data palsu) |
+| Smoke `/api/proof/999999` | 404 ✅ — `{"ok":false,"error":"proof not found (market may not be resolved yet)"}` |
+| Smoke `/proof/999999` (halaman) | 200 ✅ — merender state "belum ada proof" |
+| Demo Vercel | 200 ✅ — https://strikepulse.vercel.app (domain produksi, HTML app asli). URL deployment-spesifik mengembalikan 302 ke Vercel SSO untuk anonim — jangan dipakai sebagai link demo. |
 
 ## Yang TIDAK bisa diuji tanpa SOL (jujur dicatat, bukan disembunyikan)
 
