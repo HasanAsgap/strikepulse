@@ -85,8 +85,10 @@ on-chain (getSignatureStatuses, err null).
 - Klaim pertama: claimWinnings
   https://solscan.io/tx/Y24ZLYDwhZdcUwoKk7idJhC85UYc63iiaJcpcb3tmAtWFo6BVtmVwTpXRauA8e3LRz9DUb6mCGaRvWvcKZKK3pd?cluster=devnet
 - Traction (jujur, apa adanya): 0 user / 0 trade organik — E2E di atas adalah
-  satu-satunya market + trade sejauh ini (registry.json masih kosong,
-  diperbarui 3 Des 21:43 UTC). Menangkan lewat Main Track, bukan traction.
+  satu-satunya trade sejauh ini. Market sudah bertambah: GitHub Actions
+  me-roll market otomatis tiap 5 menit, total 12 market di `proofs/registry.json`
+  per 5 Des 2026 04:34 UTC (termasuk market E2E di atas), semuanya masih open /
+  belum resolve. Menangkan lewat Main Track, bukan traction.
 - Video pitch (≤3 mnt): belum direkam — direkam dari tx live di atas, URL
   diisi sebelum submit 7 Des 2026.
 - Video teknis (≤5 mnt): belum direkam — direkam dari tx live di atas, URL
