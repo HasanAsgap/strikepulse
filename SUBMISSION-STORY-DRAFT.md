@@ -4,12 +4,14 @@
 > **Update 5 Des 2026 12:20 WIB: semua angka live E2E sudah diisi dan
 > diverifikasi ulang terhadap `proofs/e2e-22914418781794.json` — cocok 100%
 > (market #22914418781794, 5 tx devnet, semua FINALIZED on-chain, err null).
-> SISA TERBUKA: URL video pitch + video teknis, dan URL /proof/<id> live
-> (proof baru berupa file JSON lokal).
+> **Update 6 Des 2026 00:52 WIB: `/api/proof/<id>` + `/proof/<id>` SUDAH LIVE
+> (commit 355d561 — proof dibaca dari GitHub raw karena Vercel tidak
+> membawa `proofs/`; diverifikasi live 200 untuk ke-4 proof).
+> SISA TERBUKA: URL video pitch + video teknis.
 > **JANGAN SUBMIT DENGAN PLACEHOLDER.** Semua angka live sudah diisi; yang
-> masih terbuka hanya URL video (lihat SISA TERBUKA di atas) dan URL /proof
-> live. Aturan CLAIM-PROOF: angka yang tidak bisa dibuktikan dari sumber
-> live TIDAK ditulis di submission final.
+> masih terbuka hanya URL video (lihat SISA TERBUKA di atas). Aturan
+> CLAIM-PROOF: angka yang tidak bisa dibuktikan dari sumber live TIDAK
+> ditulis di submission final.
 > Target submit: **7 Des 2026** (bukan mepet 8 Des 21:00 UTC).
 
 ## Judul
@@ -47,7 +49,8 @@ markets (elections, disasters) — the pm-AMM is wrong for those, and we say so.
 
 - **Rolling grid 3 aset × 3 durasi** (SOL/BTC/ETH × 15 mnt / 1 jam / 24 jam;
   JUP dikonfigurasi, aktif setelah run E2E pertama) — market baru dibuat dan
-  diselesaikan otomatis 24/7 oleh GitHub Actions tiap 5 menit, tanpa operator.
+  diselesaikan otomatis oleh GitHub Actions (jadwal tiap 5 menit; aktual
+  ~45 menit per run yang teramati 5 Des — GitHub menunda cron), tanpa operator.
 - **Verifiable Pyth auto-resolution:** saat market berakhir, resolver mengambil
   harga resmi Pyth dari sponsored push feed on-chain (feed account + slot +
   publishTime dicatat apa adanya di proof), menerbitkan proof publik
@@ -82,16 +85,19 @@ on-chain (getSignatureStatuses, err null).
 - Resolve + proof pertama: resolve YES @ harga Pyth 57,04095095
   (publishTime 1796445321, feed 7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE),
   https://solscan.io/tx/3eFD2P2xR4T8N13YPjkdKRVpqamhvAeucyeGn772LwRKsoLXNVWFu6Pd8dAKz8ncPsqMPBah1A5eRRfg9KLqs1ym?cluster=devnet ;
-  proof file `proofs/e2e-22914418781794.json` (halaman /proof/<id> masih perlu
-  diterbitkan dari file ini sebelum submit — JANGAN klaim URL /proof sudah live
-  sebelum dicek).
+  proof file `proofs/e2e-22914418781794.json` — halaman `/proof/<id>` dan
+  `/api/proof/<id>` SUDAH LIVE untuk market ini (verifikasi 6 Des 00:51 WIB,
+  HTTP 200, harga 57.04095095, side YES).
 - Klaim pertama: claimWinnings
   https://solscan.io/tx/Y24ZLYDwhZdcUwoKk7idJhC85UYc63iiaJcpcb3tmAtWFo6BVtmVwTpXRauA8e3LRz9DUb6mCGaRvWvcKZKK3pd?cluster=devnet
 - Traction (jujur, apa adanya): 0 user / 0 trade organik — E2E di atas adalah
-  satu-satunya trade sejauh ini. Market sudah bertambah: GitHub Actions
-  me-roll market otomatis tiap 5 menit, total 12 market di `proofs/registry.json`
-  per 5 Des 2026 04:34 UTC (termasuk market E2E di atas), semuanya masih open /
-  belum resolve. Menangkan lewat Main Track, bukan traction.
+  satu-satunya trade sejauh ini. Market sudah bertambah: 86 market on-chain
+  per 5 Des 2026 ~17:53 UTC (SOL 37 / ETH 25 / BTC 24, via `/api/markets`
+  live), 7 sudah resolved — 4 di antaranya punya proof publik
+  (`/api/proof/<id>`), 3 resolved awal (04:30–05:11 UTC, SOL > 57) belum
+  punya file proof karena harga Pyth saat itu tidak bisa direkonstruksi
+  tanpa Pyth API key; resolve tx mereka terverifikasi on-chain (lihat
+  catatan 6 Des di bawah). Menangkan lewat Main Track, bukan traction.
 - Video pitch (≤3 mnt): belum direkam — direkam dari tx live di atas, URL
   diisi sebelum submit 7 Des 2026.
 - Video teknis (≤5 mnt): belum direkam — direkam dari tx live di atas, URL
