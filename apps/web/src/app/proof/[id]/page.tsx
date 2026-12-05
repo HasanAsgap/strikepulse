@@ -3,10 +3,11 @@
 /**
  * Proof page — the public, human-readable Pyth audit proof for one market.
  *
- * Shows the price, the VAA (Hermes) or the sponsored push account + slot
- * (on-chain fallback), the resolve transaction, and the exact steps anyone
- * can follow to re-verify the proof independently. If no proof exists yet
- * the page says so honestly instead of inventing one.
+ * Shows the price, the sponsored push feed account + slot (on-chain proof —
+ * there is NO VAA in any proof today; Hermes needs a Pyth API key we do not
+ * have), the resolve transaction, and the exact steps anyone can follow to
+ * re-verify the proof independently. If no proof exists yet the page says so
+ * honestly instead of inventing one.
  */
 import { useEffect, useState } from "react";
 
@@ -18,7 +19,8 @@ interface PythProof {
   price: number;
   rawPrice: string;
   expo: number;
-  conf: number;
+  /** Confidence interval, human units. null when the proof did not record it (E2E proof). */
+  conf: number | null;
   vaa?: string;
   hermesUrl?: string;
   account?: string;
@@ -118,7 +120,7 @@ export default function ProofPage({ params }: { params: { id: string } }) {
             <div><dt className="text-zinc-500">Side resolved</dt><dd className="font-mono text-lg font-bold">{proof.side.toUpperCase()}</dd></div>
             <div><dt className="text-zinc-500">Strike</dt><dd className="font-mono">${proof.strike.toFixed(2)} {proof.asset}</dd></div>
             <div><dt className="text-zinc-500">Pyth price at expiry</dt><dd className="font-mono">${p.price} {proof.asset}</dd></div>
-            <div><dt className="text-zinc-500">Confidence interval</dt><dd className="font-mono">±${p.conf} ({((p.conf / p.price) * 100).toFixed(2)}% of price)</dd></div>
+            <div><dt className="text-zinc-500">Confidence interval</dt><dd className="font-mono">{p.conf == null ? "— (not recorded in this proof)" : `±$${p.conf} (${((p.conf / p.price) * 100).toFixed(2)}% of price)`}</dd></div>
             <div><dt className="text-zinc-500">Market end time</dt><dd className="font-mono">{fmtTs(proof.endTs)}</dd></div>
             <div><dt className="text-zinc-500">Price publish time</dt><dd className="font-mono">{fmtTs(p.publishTime)}</dd></div>
             <div><dt className="text-zinc-500">Resolved at</dt><dd className="font-mono">{proof.resolvedAt}</dd></div>

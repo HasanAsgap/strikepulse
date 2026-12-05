@@ -49,10 +49,13 @@ markets (elections, disasters) — the pm-AMM is wrong for those, and we say so.
   JUP dikonfigurasi, aktif setelah run E2E pertama) — market baru dibuat dan
   diselesaikan otomatis 24/7 oleh GitHub Actions tiap 5 menit, tanpa operator.
 - **Verifiable Pyth auto-resolution:** saat market berakhir, resolver mengambil
-  harga resmi Pyth pada detik `endTs` (Hermes + VAA bila ada API key; fallback
-  sponsored push feed on-chain), menerbitkan proof publik
-  (`proofs/<id>.json`, `/proof/<id>`, `/api/proof/<id>`), lalu memanggil
+  harga resmi Pyth dari sponsored push feed on-chain (feed account + slot +
+  publishTime dicatat apa adanya di proof), menerbitkan proof publik
+  (`proofs/<id>.json`, `/proof/<id>`, `/api/proof/<id>`) — isinya: harga,
+  feed account, dan transaksi resolve — lalu memanggil
   `resolveMarket`. Guard menolak resolve bila harga basi atau confidence >5%.
+  Hermes + VAA adalah upgrade masa depan bila ada Pyth API key; hari ini
+  TIDAK ADA VAA di proof mana pun, dan kami tidak mengklaimnya.
 - **Payoff & liquidity visualizer:** max loss = stake, tanpa likuidasi, tanpa
   funding; perbandingan implied probability vs spot; grafik `L_eff` live.
 - **Dual-mode onboarding:** burner wallet 1-tap (devnet, 1.000 mUSDC) dan
@@ -100,8 +103,8 @@ Tiga rival bernama "Strike" semuanya "price markets that settle themselves
 from Pyth" — StrikePulse membedakan diri dengan **grid rolling 3 aset × 3
 durasi** (terluas di lane: Strike/VladimirRadev hanya SOL per jam;
 Pulse hanya SOL 15 mnt), **Commitment Vaults** (custom strike crowd-seeded),
-**payoff & dynamic-liquidity visualizer**, dan **proof VAA Pyth Hermes yang
-dipublikasikan per market** (bukan sekadar klaim "verifiable").
+**payoff & dynamic-liquidity visualizer**, dan **proof Pyth publik per market**
+(harga, feed account, dan transaksi resolve — bukan sekadar klaim "verifiable").
 
 Vs PredictPulse (rival terkuat, 9/10): mereka unggul di konsensus multi-oracle
 dan dual collateral — kami menjawab dengan grid durasi 24 jam yang mereka
@@ -128,4 +131,4 @@ klaim yang sudah ada.
 ### Built with
 
 Next.js 14, TypeScript, Tailwind, @pm-amm/sdk 0.2.0, @solana/web3.js,
-Pyth Hermes + sponsored push feed, GitHub Actions, Vercel.
+Pyth sponsored push feed on-chain, GitHub Actions, Vercel.

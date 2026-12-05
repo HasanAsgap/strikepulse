@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * StrikePulse E2E devnet verification (one shot, real txs — no mocks):
- *   faucet SOL + mUSDC -> createMarket (300 s) -> swap YES + NO (5 mUSDC each)
+ *   faucet SOL + mUSDC -> createMarket (600 s) -> swap YES + NO (5 mUSDC each)
  *   -> wait expiry -> Pyth resolve -> claimWinnings -> proof JSON.
  * Run: SIGNER_KEYPAIR_PATH=... node worker/e2e.cjs
  */
@@ -35,6 +35,24 @@ async function main() {
   if (!kpPath) throw new Error("set SIGNER_KEYPAIR_PATH");
   const kp = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(fs.readFileSync(kpPath, "utf8"))));
   const conn = new Connection(RPC, "confirmed");
+  // This VM's egress proxy breaks wss handshakes (EPROTO "wrong version
+  // number"), so web3.js WS confirmations always time out even when the tx
+  // lands (verified: a "timed out" createMarket tx was finalized on-chain).
+  // Confirm by polling getSignatureStatuses over HTTPS instead.
+  conn.confirmTransaction = async (sigOrStrategy, ..._rest) => {
+    const sig = typeof sigOrStrategy === "string" ? sigOrStrategy : sigOrStrategy.signature;
+    const deadline = Date.now() + 120000;
+    for (;;) {
+      const { value } = await conn.getSignatureStatuses([sig], { searchTransactionHistory: true });
+      const st = value && value[0];
+      if (st && (st.confirmationStatus === "confirmed" || st.confirmationStatus === "finalized")) {
+        if (st.err) throw new Error("tx failed on-chain: " + JSON.stringify(st.err));
+        return { context: { slot: st.slot }, value: { err: null } };
+      }
+      if (Date.now() > deadline) throw new Error("poll-confirm timeout for " + sig);
+      await sleep(2000);
+    }
+  };
   const provider = new AnchorProvider(conn, new Wallet(kp), { commitment: "confirmed" });
   const client = PmAmmClient.fromProvider(provider, PROGRAM_ID, USDC_MINT);
   const { quoteSwap, minOutput } = await import("../apps/web/src/lib/pm-amm-helpers.ts");
@@ -77,16 +95,19 @@ async function main() {
   const d = decodePriceUpdateV2(info.data);
   const spot = Number(d.price) * Math.pow(10, d.expo);
   const strike = Math.round(spot);
-  const durationSecs = 300;
+  // Program requires market duration >= 5 min; 300s sits exactly on the
+  // boundary and fails on-chain as InvalidDuration (6012) from clock skew.
+  const durationSecs = 600;
   const endTs = Math.floor(Date.now() / 1000) + durationSecs;
   const name = `SOL > ${strike.toFixed(2)} @ ${new Date(endTs * 1000).toISOString().replace(/\.\d{3}Z$/, "Z")}`;
   console.log(`spot SOL ${spot} -> strike ${strike}, market "${name}"`);
   const created = await client.send.createMarket({ name, durationSecs, initialPriceBps: 5000, depositUsdc: 20 });
   console.log("created market:", created.marketId, created.signature);
-  out.steps.createMarket = { marketId: created.marketId, marketPda: created.marketPda.toBase58(), signature: created.signature, name, strike, endTs };
+  // SDK returns marketPda as a base58 string in this version, not a PublicKey.
+  const marketPda = created.marketPda?.toBase58 ? created.marketPda : new PublicKey(created.marketPda);
+  out.steps.createMarket = { marketId: created.marketId, marketPda: marketPda.toBase58(), signature: created.signature, name, strike, endTs };
 
   // --- swaps: buy YES + NO, 5 mUSDC each ---
-  const marketPda = created.marketPda;
   const fetchMarket = async () => (await client.fetchAllMarkets(443)).find(({ publicKey }) => publicKey.equals(marketPda)).account;
   for (const dir of ["usdcToYes", "usdcToNo"]) {
     const account = await fetchMarket();
