@@ -104,9 +104,12 @@ export default function MarketsList({ initialMarkets }: { initialMarkets?: Liste
                   {m.asset} &gt; {m.strike.toFixed(2)}
                 </Link>{" "}
                 — {m.winner?.toUpperCase()} won ·{" "}
-                <a href={`/api/proof/${m.marketId}`} target="_blank" rel="noreferrer" className="underline">
-                  proof
-                </a>
+                <Link
+                  href={`/proof/${m.marketId}`}
+                  className="ml-2 inline-block rounded-full border border-emerald-600 px-3 py-1 text-xs font-semibold text-emerald-400 hover:bg-emerald-600 hover:text-white"
+                >
+                  Proof →
+                </Link>
               </li>
             ))}
           </ul>
