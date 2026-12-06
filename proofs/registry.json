@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-06T21:07:00.507Z",
+  "updatedAt": "2026-12-06T21:12:33.112Z",
   "markets": [
     {
       "marketId": 279470079099302,
@@ -8,7 +8,8 @@
       "startTs": 1796561542,
       "endTs": 1796647942,
       "resolved": false,
-      "winningSide": 0
+      "winningSide": 0,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 120538816742701,
@@ -17,7 +18,8 @@
       "startTs": 1796561535,
       "endTs": 1796647935,
       "resolved": false,
-      "winningSide": 0
+      "winningSide": 0,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 188963339362521,
@@ -26,7 +28,8 @@
       "startTs": 1796561528,
       "endTs": 1796647928,
       "resolved": false,
-      "winningSide": 0
+      "winningSide": 0,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 43453134698386,
@@ -62,7 +65,8 @@
       "startTs": 1796588237,
       "endTs": 1796591837,
       "resolved": false,
-      "winningSide": 0
+      "winningSide": 0,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 77704481219184,
@@ -71,7 +75,8 @@
       "startTs": 1796588232,
       "endTs": 1796591832,
       "resolved": false,
-      "winningSide": 0
+      "winningSide": 0,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 208789306109620,
@@ -80,7 +85,8 @@
       "startTs": 1796588227,
       "endTs": 1796591827,
       "resolved": false,
-      "winningSide": 0
+      "winningSide": 0,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 48598022384802,
@@ -89,7 +95,8 @@
       "startTs": 1796588235,
       "endTs": 1796589135,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 93776543184849,
@@ -98,7 +105,8 @@
       "startTs": 1796588230,
       "endTs": 1796589130,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 203970500512184,
@@ -107,7 +115,8 @@
       "startTs": 1796588225,
       "endTs": 1796589125,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 189712417269663,
@@ -116,7 +125,8 @@
       "startTs": 1796585286,
       "endTs": 1796586186,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 15866651131908,
@@ -125,7 +135,8 @@
       "startTs": 1796585284,
       "endTs": 1796586184,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 159423936548492,
@@ -134,7 +145,8 @@
       "startTs": 1796585281,
       "endTs": 1796586182,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 51642652817877,
@@ -143,7 +155,8 @@
       "startTs": 1796581802,
       "endTs": 1796585402,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 168330489192099,
@@ -152,7 +165,8 @@
       "startTs": 1796581797,
       "endTs": 1796585397,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 67332968379872,
@@ -161,7 +175,8 @@
       "startTs": 1796581792,
       "endTs": 1796585392,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 166841108201529,
@@ -170,7 +185,8 @@
       "startTs": 1796581800,
       "endTs": 1796582700,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 270409884705390,
@@ -179,7 +195,8 @@
       "startTs": 1796581795,
       "endTs": 1796582695,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 184252257033043,
@@ -188,7 +205,8 @@
       "startTs": 1796581790,
       "endTs": 1796582690,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 234468262435246,
@@ -197,7 +215,8 @@
       "startTs": 1796562272,
       "endTs": 1796565872,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 60872930791727,
@@ -206,7 +225,8 @@
       "startTs": 1796561540,
       "endTs": 1796565140,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 224229816872051,
@@ -215,7 +235,8 @@
       "startTs": 1796561533,
       "endTs": 1796565133,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 212770184011629,
@@ -224,7 +245,8 @@
       "startTs": 1796561526,
       "endTs": 1796565125,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 133955379781060,
@@ -233,7 +255,8 @@
       "startTs": 1796561538,
       "endTs": 1796562438,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 98855696633337,
@@ -242,7 +265,8 @@
       "startTs": 1796561530,
       "endTs": 1796562430,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 55764327263600,
@@ -251,7 +275,8 @@
       "startTs": 1796561523,
       "endTs": 1796562423,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 154473690852553,
@@ -260,7 +285,8 @@
       "startTs": 1796448654,
       "endTs": 1796535054,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 273759827205888,
@@ -269,7 +295,8 @@
       "startTs": 1796445257,
       "endTs": 1796531657,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 29765452700443,
@@ -278,7 +305,8 @@
       "startTs": 1796445250,
       "endTs": 1796531650,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 183361684761470,
@@ -287,7 +315,8 @@
       "startTs": 1796445242,
       "endTs": 1796531643,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 44842391818544,
@@ -296,7 +325,8 @@
       "startTs": 1796496608,
       "endTs": 1796500208,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 267687054488710,
@@ -305,7 +335,8 @@
       "startTs": 1796496600,
       "endTs": 1796500200,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 280099007040638,
@@ -314,7 +345,8 @@
       "startTs": 1796496605,
       "endTs": 1796497505,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 121650585988291,
@@ -323,7 +355,8 @@
       "startTs": 1796496603,
       "endTs": 1796497503,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 280573476008222,
@@ -332,7 +365,8 @@
       "startTs": 1796496598,
       "endTs": 1796497498,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 137077017659689,
@@ -341,7 +375,8 @@
       "startTs": 1796493768,
       "endTs": 1796497368,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 82207454771247,
@@ -350,7 +385,8 @@
       "startTs": 1796493763,
       "endTs": 1796497362,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 56952056513175,
@@ -359,7 +395,8 @@
       "startTs": 1796491151,
       "endTs": 1796494751,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 42299373922109,
@@ -368,7 +405,8 @@
       "startTs": 1796491143,
       "endTs": 1796494742,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 41779023836360,
@@ -377,7 +415,8 @@
       "startTs": 1796493771,
       "endTs": 1796494670,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 235426164880732,
@@ -386,7 +425,8 @@
       "startTs": 1796493765,
       "endTs": 1796494665,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 275669061021493,
@@ -395,7 +435,8 @@
       "startTs": 1796493760,
       "endTs": 1796494660,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 7402143216309,
@@ -404,7 +445,8 @@
       "startTs": 1796491149,
       "endTs": 1796492048,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 75572680734011,
@@ -413,7 +455,8 @@
       "startTs": 1796491146,
       "endTs": 1796492046,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 112738146473854,
@@ -422,7 +465,8 @@
       "startTs": 1796491140,
       "endTs": 1796492040,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 104515231221483,
@@ -431,7 +475,8 @@
       "startTs": 1796488252,
       "endTs": 1796491852,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 23396595006068,
@@ -440,7 +485,8 @@
       "startTs": 1796485572,
       "endTs": 1796489172,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 131410265910975,
@@ -449,7 +495,8 @@
       "startTs": 1796485565,
       "endTs": 1796489165,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 213895832151834,
@@ -458,7 +505,8 @@
       "startTs": 1796488255,
       "endTs": 1796489155,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 190722656208862,
@@ -467,7 +515,8 @@
       "startTs": 1796488250,
       "endTs": 1796489150,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 33375309299949,
@@ -476,7 +525,8 @@
       "startTs": 1796488248,
       "endTs": 1796489148,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 174064472077885,
@@ -485,7 +535,8 @@
       "startTs": 1796483002,
       "endTs": 1796486602,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 54382582135479,
@@ -494,7 +545,8 @@
       "startTs": 1796485570,
       "endTs": 1796486470,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 249853083799983,
@@ -503,7 +555,8 @@
       "startTs": 1796485567,
       "endTs": 1796486467,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 103833663595894,
@@ -512,7 +565,8 @@
       "startTs": 1796485562,
       "endTs": 1796486462,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 269924744027669,
@@ -521,7 +575,8 @@
       "startTs": 1796480398,
       "endTs": 1796483998,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 111865613169473,
@@ -530,7 +585,8 @@
       "startTs": 1796480393,
       "endTs": 1796483994,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 121911630534603,
@@ -539,7 +595,8 @@
       "startTs": 1796480389,
       "endTs": 1796483989,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 68568640407988,
@@ -548,7 +605,8 @@
       "startTs": 1796483005,
       "endTs": 1796483905,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 267603755519347,
@@ -557,7 +615,8 @@
       "startTs": 1796483000,
       "endTs": 1796483900,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 52991413266889,
@@ -566,7 +625,8 @@
       "startTs": 1796482998,
       "endTs": 1796483898,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 264860565234962,
@@ -575,7 +635,8 @@
       "startTs": 1796480396,
       "endTs": 1796481296,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 108512495611757,
@@ -584,7 +645,8 @@
       "startTs": 1796480391,
       "endTs": 1796481291,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 46339046678323,
@@ -593,7 +655,8 @@
       "startTs": 1796480386,
       "endTs": 1796481286,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 24314011173057,
@@ -602,7 +665,8 @@
       "startTs": 1796476516,
       "endTs": 1796480116,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 194476889638975,
@@ -611,7 +675,8 @@
       "startTs": 1796476511,
       "endTs": 1796480111,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 71225306383739,
@@ -620,7 +685,8 @@
       "startTs": 1796476506,
       "endTs": 1796480106,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 192649281907847,
@@ -629,7 +695,8 @@
       "startTs": 1796476513,
       "endTs": 1796477413,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 137300608463227,
@@ -638,7 +705,8 @@
       "startTs": 1796476509,
       "endTs": 1796477409,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 41445429642218,
@@ -647,7 +715,8 @@
       "startTs": 1796476504,
       "endTs": 1796477404,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 232170181010874,
@@ -656,7 +725,8 @@
       "startTs": 1796472805,
       "endTs": 1796476404,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 62755345473984,
@@ -665,7 +735,8 @@
       "startTs": 1796472802,
       "endTs": 1796473702,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 137286763819572,
@@ -674,7 +745,8 @@
       "startTs": 1796469747,
       "endTs": 1796473347,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 36569587374855,
@@ -683,7 +755,8 @@
       "startTs": 1796469742,
       "endTs": 1796473342,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 112281785004077,
@@ -692,7 +765,8 @@
       "startTs": 1796469738,
       "endTs": 1796473337,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 64829185752852,
@@ -701,7 +775,8 @@
       "startTs": 1796469745,
       "endTs": 1796470645,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 45108819375705,
@@ -710,7 +785,8 @@
       "startTs": 1796469740,
       "endTs": 1796470640,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 42461019662141,
@@ -719,7 +795,8 @@
       "startTs": 1796469735,
       "endTs": 1796470635,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 209849679186936,
@@ -728,7 +805,8 @@
       "startTs": 1796466456,
       "endTs": 1796467356,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 269892653143388,
@@ -737,7 +815,8 @@
       "startTs": 1796466454,
       "endTs": 1796467354,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 204324027319794,
@@ -746,7 +825,8 @@
       "startTs": 1796466452,
       "endTs": 1796467352,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 61983874791479,
@@ -755,7 +835,8 @@
       "startTs": 1796463015,
       "endTs": 1796466615,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 17830051116350,
@@ -764,7 +845,8 @@
       "startTs": 1796463011,
       "endTs": 1796466611,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 60893623556817,
@@ -773,7 +855,8 @@
       "startTs": 1796463006,
       "endTs": 1796466606,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 160953361924230,
@@ -782,7 +865,8 @@
       "startTs": 1796463013,
       "endTs": 1796463913,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 160551518036407,
@@ -791,7 +875,8 @@
       "startTs": 1796463008,
       "endTs": 1796463908,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 88091101007945,
@@ -800,7 +885,8 @@
       "startTs": 1796463004,
       "endTs": 1796463904,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 142228495284799,
@@ -809,7 +895,8 @@
       "startTs": 1796459782,
       "endTs": 1796463381,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 270270326244850,
@@ -818,7 +905,8 @@
       "startTs": 1796459779,
       "endTs": 1796460677,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 276084021625549,
@@ -827,7 +915,8 @@
       "startTs": 1796459774,
       "endTs": 1796460674,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 159067697505371,
@@ -836,7 +925,8 @@
       "startTs": 1796459771,
       "endTs": 1796460671,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 113968275196259,
@@ -845,7 +935,8 @@
       "startTs": 1796456590,
       "endTs": 1796460189,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 191151285999004,
@@ -854,7 +945,8 @@
       "startTs": 1796456585,
       "endTs": 1796460185,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 38341341244637,
@@ -863,7 +955,8 @@
       "startTs": 1796456580,
       "endTs": 1796460180,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 127303059244470,
@@ -872,7 +965,8 @@
       "startTs": 1796456587,
       "endTs": 1796457487,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 106841898018897,
@@ -881,7 +975,8 @@
       "startTs": 1796456582,
       "endTs": 1796457482,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 50796684476997,
@@ -890,7 +985,8 @@
       "startTs": 1796456577,
       "endTs": 1796457477,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 266279816788643,
@@ -899,7 +995,8 @@
       "startTs": 1796451861,
       "endTs": 1796455461,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 128704585947703,
@@ -908,7 +1005,8 @@
       "startTs": 1796451856,
       "endTs": 1796455456,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 236281731387853,
@@ -917,7 +1015,8 @@
       "startTs": 1796451851,
       "endTs": 1796455451,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 157278714736502,
@@ -926,7 +1025,8 @@
       "startTs": 1796451859,
       "endTs": 1796452758,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 18374838038397,
@@ -935,7 +1035,8 @@
       "startTs": 1796451854,
       "endTs": 1796452754,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 152255997094485,
@@ -944,7 +1045,8 @@
       "startTs": 1796451848,
       "endTs": 1796452748,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 25046450463555,
@@ -953,7 +1055,8 @@
       "startTs": 1796448659,
       "endTs": 1796449559,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 174316799903819,
@@ -962,7 +1065,8 @@
       "startTs": 1796448656,
       "endTs": 1796449556,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 150303232868684,
@@ -971,7 +1075,8 @@
       "startTs": 1796448651,
       "endTs": 1796449551,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 122897597688155,
@@ -980,7 +1085,8 @@
       "startTs": 1796445255,
       "endTs": 1796448855,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 246678390742602,
@@ -989,7 +1095,8 @@
       "startTs": 1796445247,
       "endTs": 1796448847,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 21739120501443,
@@ -998,7 +1105,8 @@
       "startTs": 1796445240,
       "endTs": 1796448840,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 242461699619359,
@@ -1007,7 +1115,8 @@
       "startTs": 1796445252,
       "endTs": 1796446152,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 81561534049342,
@@ -1016,7 +1125,8 @@
       "startTs": 1796445245,
       "endTs": 1796446145,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 191960797136965,
@@ -1025,7 +1135,8 @@
       "startTs": 1796445238,
       "endTs": 1796446138,
       "resolved": true,
-      "winningSide": 2
+      "winningSide": 2,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 22914418781794,
@@ -1034,7 +1145,8 @@
       "startTs": 1796444921,
       "endTs": 1796445520,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 185996528502486,
@@ -1043,7 +1155,8 @@
       "startTs": 1796444898,
       "endTs": 1796445497,
       "resolved": true,
-      "winningSide": 1
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
     },
     {
       "marketId": 237604637691322,
@@ -1052,7 +1165,38 @@
       "startTs": 1796444800,
       "endTs": 1796445398,
       "resolved": true,
+      "winningSide": 1,
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"
+    },
+    {
+      "marketId": 25338555363925,
+      "marketPda": "GXq8YMi5Pg3LfrgFNL2iAMePjaubM47JeqyCbqxJ4PSS",
+      "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
+      "name": "SOL > 62.00 @ 2026-12-06T20:14:42Z",
+      "startTs": 1796587483,
+      "endTs": 1796588082,
+      "resolved": true,
       "winningSide": 1
+    },
+    {
+      "marketId": 61008603765455,
+      "marketPda": "EZb5AA4X8gFz2vWgRWdrghtH4dyC8XcJbdtx5D78ijvg",
+      "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
+      "name": "SOL > 62.00 @ 2026-12-06T18:43:28Z",
+      "startTs": 1796582010,
+      "endTs": 1796582608,
+      "resolved": true,
+      "winningSide": 2
+    },
+    {
+      "marketId": 133979170113749,
+      "marketPda": "3qZuBjumyp8imEq38ChQHqo2HM3QTUaZ8Bf9WfQSng3j",
+      "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
+      "name": "SOL > 62.00 @ 2026-12-06T18:30:08Z",
+      "startTs": 1796581209,
+      "endTs": 1796581808,
+      "resolved": true,
+      "winningSide": 2
     }
   ]
 }

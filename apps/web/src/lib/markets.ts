@@ -121,7 +121,7 @@ export function toListedMarket(
 /** StrikePulse markets are the ones our builder authority created. */
 export function isStrikePulseMarket(account: MarketAccount, builderPubkey?: string): boolean {
   if (!parseMarketName(decodeName(account.name))) return false;
-  if (builderPubkey && account.authority.toBase58() !== builderPubkey) return false;
+  if (builderPubkey && !isOursAuthority(account.authority.toBase58(), builderPubkey)) return false;
   return true;
 }
 
@@ -136,10 +136,24 @@ export const BUILDER_PUBKEY =
   process.env.NEXT_PUBLIC_BUILDER_PUBKEY ?? "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW";
 
 /**
+ * The strikepulse_pda program's authority PDA (deployed 6 Dec 2026, live on
+ * devnet). New 24h markets are created under this authority and resolved via
+ * the PDA program (resolve_via_pda) — the keeper never moves a
+ * builder-authority market to the PDA.
+ */
+export const PDA_AUTHORITY = "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm";
+
+/** A market is ours when its authority is the builder OR the PDA program. */
+export function isOursAuthority(authority: string, builderPubkey: string = BUILDER_PUBKEY): boolean {
+  return authority === builderPubkey || authority === PDA_AUTHORITY;
+}
+
+/**
  * Split a market list into live, legacy (permanently unresolvable) and
  * resolved. A market is legacy only when it is expired AND its authority is
- * not the current builder — a builder-authority market that merely expired
- * may still resolve on the next keeper run and must NOT be labelled legacy.
+ * neither the current builder nor the PDA — a builder/PDA-authority market
+ * that merely expired may still resolve on the next keeper run and must NOT
+ * be labelled legacy.
  */
 export function splitMarkets(markets: ListedMarket[]): {
   live: ListedMarket[];
@@ -154,7 +168,7 @@ export function splitMarkets(markets: ListedMarket[]): {
       resolved.push(m);
       continue;
     }
-    if (m.expired && m.authority !== BUILDER_PUBKEY) {
+    if (m.expired && !isOursAuthority(m.authority)) {
       legacy.push(m);
       continue;
     }

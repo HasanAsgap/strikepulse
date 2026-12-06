@@ -1,17 +1,22 @@
-"use client";
+import { headers } from "next/headers";
+import HermesVerifyButton from "@/components/HermesVerifyButton";
 
 /**
  * Proof page — the public, human-readable Pyth audit proof for one market.
  *
- * Shows the price, the sponsored push feed account + slot (on-chain proof —
- * there is NO VAA in any proof today; the server-side verify route needs
- * PYTH_API_KEY configured on Vercel), the resolve transaction, and the exact
- * steps anyone can follow to
- * re-verify the proof independently. If no proof exists yet the page says so
- * honestly instead of inventing one.
+ * Server-rendered: the proof JSON is fetched server-side (same /api/proof
+ * route the client used to poll) and rendered into the initial HTML, so a
+ * reader — or a judge — sees the proof without running JavaScript and
+ * without a "Loading proof…" flash. The Hermes live-verify button stays a
+ * client component (it fetches Hermes in the browser).
+ *
+ * Shows the price, the sponsored push feed account + slot (on-chain proof)
+ * or the Hermes VAA (ronde 4+ proofs record the base64 VAA), the resolve
+ * transaction, and the exact steps anyone can follow to re-verify the proof
+ * independently. If no proof exists yet the page says so honestly instead
+ * of inventing one.
  */
-import { useEffect, useState } from "react";
-import HermesVerifyButton from "@/components/HermesVerifyButton";
+export const dynamic = "force-dynamic";
 
 interface PythProof {
   source: "hermes" | "onchain-push";
@@ -24,6 +29,7 @@ interface PythProof {
   /** Confidence interval, human units. null when the proof did not record it (E2E proof). */
   conf: number | null;
   vaa?: string;
+  vaaEncoding?: string;
   hermesUrl?: string;
   account?: string;
   slot?: number;
@@ -32,6 +38,8 @@ interface PythProof {
 interface ProofDoc {
   marketId: number;
   marketPda: string;
+  authority?: string;
+  resolution?: "legacy" | "pda-vaa" | "pda-push";
   name: string;
   asset: string;
   strike: number;
@@ -39,6 +47,7 @@ interface ProofDoc {
   side: "yes" | "no";
   pyth: PythProof;
   resolveSignature: string;
+  resolveSignatures?: string[];
   resolvedAt: string;
   verify: string;
 }
@@ -51,44 +60,35 @@ function short(s: string, n = 24): string {
   return s.length > n * 2 ? `${s.slice(0, n)}…${s.slice(-n)}` : s;
 }
 
-export default function ProofPage({ params }: { params: { id: string } }) {
-  const [proof, setProof] = useState<ProofDoc | null>(null);
-  const [state, setState] = useState<"loading" | "missing" | "ready" | "error">("loading");
-  const [error, setError] = useState<string | null>(null);
-  const id = Number(params.id);
-
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      try {
-        const res = await fetch(`/api/proof/${id}`);
-        if (!alive) return;
-        if (res.status === 404) {
-          setState("missing");
-          return;
-        }
-        if (!res.ok) throw new Error(`proof request failed: ${res.status}`);
-        setProof((await res.json()) as ProofDoc);
-        setState("ready");
-      } catch (e) {
-        if (alive) {
-          setError(e instanceof Error ? e.message : String(e));
-          setState("error");
-        }
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [id]);
-
-  if (state === "loading") {
-    return <main className="mx-auto max-w-5xl px-6 py-10 text-zinc-500">Loading proof…</main>;
+async function loadProofServerSide(id: number): Promise<{ proof: ProofDoc | null; error: string | null }> {
+  try {
+    const host = headers().get("host");
+    const site = process.env.NEXT_PUBLIC_SITE_URL;
+    const base =
+      site ??
+      (host
+        ? `${host.includes("localhost") || host.includes("127.0.0.1") ? "http" : "https"}://${host}`
+        : "https://strikepulse.vercel.app");
+    const res = await fetch(`${base}/api/proof/${id}`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(15000),
+    });
+    if (res.status === 404) return { proof: null, error: null };
+    if (!res.ok) return { proof: null, error: `proof request failed: ${res.status}` };
+    return { proof: (await res.json()) as ProofDoc, error: null };
+  } catch (e) {
+    return { proof: null, error: e instanceof Error ? e.message : String(e) };
   }
-  if (state === "error") {
+}
+
+export default async function ProofPage({ params }: { params: { id: string } }) {
+  const id = Number(params.id);
+  const { proof, error } = await loadProofServerSide(id);
+
+  if (error) {
     return <main className="mx-auto max-w-5xl px-6 py-10 text-rose-400">{error}</main>;
   }
-  if (state === "missing" || !proof) {
+  if (!proof) {
     return (
       <main className="min-h-screen bg-zinc-950 text-zinc-100">
         <div className="mx-auto max-w-5xl px-6 py-10">
@@ -109,6 +109,12 @@ export default function ProofPage({ params }: { params: { id: string } }) {
   }
 
   const p = proof.pyth;
+  const resolutionLabel =
+    proof.resolution === "pda-vaa"
+      ? "PDA program — VAA posted + consumed on-chain"
+      : proof.resolution === "pda-push"
+        ? "PDA program — on-chain push price update"
+        : "Builder authority (legacy)";
   return (
     <main className="min-h-screen bg-zinc-950 text-zinc-100">
       <div className="mx-auto max-w-5xl px-6 py-10">
@@ -127,7 +133,22 @@ export default function ProofPage({ params }: { params: { id: string } }) {
             <div><dt className="text-zinc-500">Price publish time</dt><dd className="font-mono">{fmtTs(p.publishTime)}</dd></div>
             <div><dt className="text-zinc-500">Resolved at</dt><dd className="font-mono">{proof.resolvedAt}</dd></div>
             <div><dt className="text-zinc-500">Resolve transaction</dt><dd><a className="font-mono underline" href={`https://solscan.io/tx/${proof.resolveSignature}?cluster=devnet`} target="_blank" rel="noreferrer">{short(proof.resolveSignature, 16)}</a></dd></div>
+            <div><dt className="text-zinc-500">Resolution</dt><dd className="font-mono">{resolutionLabel}</dd></div>
+            {proof.authority && (
+              <div><dt className="text-zinc-500">Market authority</dt><dd><a className="font-mono text-xs underline" href={`https://solscan.io/account/${proof.authority}?cluster=devnet`} target="_blank" rel="noreferrer">{short(proof.authority, 16)}</a></dd></div>
+            )}
           </dl>
+          {proof.resolveSignatures && proof.resolveSignatures.length > 1 && (
+            <p className="mt-3 text-sm text-zinc-500">
+              VAA-post + resolve transactions:{" "}
+              {proof.resolveSignatures.map((s, i) => (
+                <span key={s}>
+                  {i > 0 && " · "}
+                  <a className="font-mono underline" href={`https://solscan.io/tx/${s}?cluster=devnet`} target="_blank" rel="noreferrer">{short(s, 12)}</a>
+                </span>
+              ))}
+            </p>
+          )}
         </section>
 
         <section className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900 p-6">

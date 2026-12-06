@@ -23,6 +23,13 @@
     "@types/react": "18.3.32",
     "@types/react-dom": "18.3.0"
   },
+  "dependencies": {
+    "@coral-xyz/anchor": "^0.31.1",
+    "@pythnetwork/pyth-solana-receiver": "^0.17.0"
+  },
+  "overrides": {
+    "@solana/web3.js": "1.99.0"
+  },
   "devDependencies": {
     "@types/bs58": "^4.0.4"
   }

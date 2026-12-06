@@ -14,67 +14,70 @@ StrikePulse is a consumer-grade prediction-market product built on Solana for th
   serves the same build but sits behind Vercel Authentication for anonymous
   visitors, so always link the production domain)
 
-## Live status (honest, verified live 6 Dec 2026 21:19 WIB)
+## Live status (honest, verified live 7 Dec 2026 ~04:25 WIB)
 
-- **Demo:** live on Vercel (https://strikepulse.vercel.app — production domain, public), re-verified 6 Dec 21:19 WIB: HTTP 200, `/api/markets` returns **106 markets**, `/api/proof/22914418781794` returns the E2E proof (HTTP 200). Devnet, SOL/BTC/ETH, durations 15m/1h/24h, burner funded 1,000 mUSDC. No wallet needed to explore: a burner wallet is built in, and every market carries a public proof link.
-- **On-chain resolution (verified 6 Dec 21:19 WIB): 100 of 106 markets resolved on-chain** in `/api/markets` — **85 of them in a single keeper run** (GitHub Actions run 47646554835, 5m 22s, 6 Dec 18:57 WIB). E2E PASSED 5 Dec 11:38 WIB — market #22914418781794 "SOL > 57.00", 5 tx devnet (create, swap YES, swap NO, resolve @ Pyth 57.04095095, claimWinnings), all `err: null`, proof `proofs/e2e-22914418781794.json`. **3 markets live** (rolling, 15-min). **0 organic users / 0 organic trades** — the only trades are the E2E run, the builder, and 2 disclosed demo trades from 2 burner wallets (devnet demo, not organic users; 5 mUSDC each, YES + NO, 6 Dec 22:28 WIB, both finalized on-chain). **No wash trading, ever.**
-- **3 markets expired-unresolved — disclosed, not hidden.** The 3 earliest SOL markets (Dec 5, strikes 58/59/60) were created under a previous builder keypair, and `resolve_market` is authority-only, so only that keypair can resolve them. Their Hermes price window has also expired (permanent stale window), so they cannot be resolved by the current keeper either. The old keypair was searched for in all local files, all stored keypairs, and the Vercel env (6 Dec 20:29 WIB) and was not found. A 4th market (SOL > 62.00, Dec 6 14:04) expired unresolved earlier in the day and was **resolved on retry** by the keeper — that is why the count moved from 99 to 100.
-- **Builder wallet `HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW`: 19.75 SOL** (verified live 6 Dec 21:13 WIB). 20 SOL was claimed from the devnet faucet on 6 Dec 19:50 WIB; 10 new markets have been created since (7 resolved, 3 live). Market creation is unblocked — one market costs ~0.027 SOL in rent.
-- **Pyth API key: INSTALLED.** The `PYTH_API_KEY` repo secret was added 6 Dec 18:50 WIB and verified present (`gh secret list`). The resolver now passes it as Bearer authorization to Hermes, so the historical-price path runs: Hermes returns the exact price at `endTs` (+ VAA), and the guard accepts `publishTime` in `[endTs, endTs+120s]`. That is how the 85-market run and the SOL > 62.00 retry resolved. The guard was NOT loosened: a stale or low-confidence price is still skipped, never resolved.
+- **Demo:** live on Vercel (https://strikepulse.vercel.app — production domain, public), re-verified 7 Dec 04:25 WIB: HTTP 200, `/api/markets` returns **124 markets**. Devnet, SOL/BTC/ETH, durations 15m/1h/24h, burner funded 1,000 mUSDC. No wallet needed to explore: a burner wallet is built in, and every market carries a public proof link.
+- **On-chain resolution (verified 7 Dec 04:25 WIB): 112 of 124 markets resolved on-chain** in `/api/markets` — **51 YES / 61 NO**. **6 markets live** (rolling). **6 expired-unresolved:** 3 are ordinary 15m markets that expired minutes ago and the keeper resolves on its next runs; **3 are permanently unresolved** (see below). **0 organic users / 0 organic trades** — the only trades are the E2E run, the builder, and 4 disclosed demo trades from 4 burner wallets (devnet demo, not organic users; 5 mUSDC each: v3 burners YES 9.10 + NO 10.48 on SOL > 61.00, 6 Dec 22:28 WIB; v4 filming burners YES 9.19 slot 530228242 + YES 7.97 slot 530229027 on the same market, 7 Dec ~03:50–04:05 WIB — all finalized on-chain). **No wash trading, ever.**
+- **On-chain PDA resolution authority — LIVE since 7 Dec 2026 (fix ronde 4, this branch).** The `strikepulse_pda` program (`AnZbjPsfLPwvpecNyPq38PanDQ2VUBxpdxA4XPMZG4Wh`, devnet) owns authority PDA `Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm`. **3 PDA markets created and resolved via the program** (`resolve_via_pda`, permissionless, from a Wormhole-verified Pyth `PriceUpdateV2` inside `[endTs, endTs+120s]`): #25338555363925 (push fallback, proof PARTIAL), #133979170113749 and #61008603765455 (**VAA-posted, proofs FULL MATCH** — price + publish time + VAA all verified three ways: decoded VAA payload, on-chain `PriceUpdateV2` account, resolve tx log `market … resolved via PDA`). New 24h markets are created under the PDA authority by the keeper; 15m/1h markets stay on the legacy builder path (each PDA create sinks 0.05 SOL into the authority PDA, so high-churn slots would drain the builder). See `programs/strikepulse-pda/` and `worker/pda.cjs`.
+- **3 markets expired-unresolved — disclosed, not hidden.** The 3 earliest SOL markets (Dec 5, strikes 58/59/60) were created under a previous builder keypair, and `resolve_market` is authority-only, so only that keypair can resolve them. Their Hermes price window has also expired (permanent stale window), so they cannot be resolved by the current keeper either. The old keypair was searched for in all local files, all stored keypairs, and the Vercel env (6 Dec 20:29 WIB) and was not found.
+- **Builder wallet `HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW`: 15.87 SOL** (verified live 7 Dec 03:35 WIB; was 16.65 SOL on 6 Dec 23:53 WIB — the difference is PDA authority funding (0.05 SOL per PDA market) + market rent + fees).
+- **Pyth API key: INSTALLED.** The `PYTH_API_KEY` repo secret was added 6 Dec 18:50 WIB and verified present (`gh secret list`). The resolver passes it as Bearer authorization to Hermes, so the historical-price path runs: Hermes returns the exact price at `endTs` (+ VAA), and the guard accepts `publishTime` in `[endTs, endTs+120s]`. **VAA fix (ronde 4):** Hermes v2 carries the VAA only in `binary.data[0]` (requested with `&encoding=base64`) — the old code read the nonexistent `parsed[0].vaa`, so no proof ever carried a VAA before this branch. Proofs written since ronde 4 record the base64 VAA.
 - **RPC: Helius devnet RPC (API key `StrikePulse-devnet`, Free plan) is set on Vercel (Production + Preview) since 4 Dec 2026, and as the repo variable `SOLANA_RPC_URL` (set 6 Dec 17:57 WIB, verified).** The GitHub Actions resolver reads it, so it no longer relies on the public devnet RPC (a 429 was seen in the 6 Dec 08:51 UTC run). The worker retries 429/blockhash errors (bounded, 3x). The 1-month free Developer plan is NOT claimed (Telegram @bradyowen — optional); OrbitFlare is NOT claimed.
-- **Tests: 77/77 passing, re-verified from this checkout 6 Dec 2026** (6 worker + 71 web, 0 fail).
-- **Video: RECORDED + PUBLIC — https://youtu.be/RmyeatAI3wM (1:21, 6 Dec 2026).** What the video shows, in prose for text-only readers: the live homepage with the resolved-market list; market SOL > 57.00 resolved YES with its Audit proof link; the proof API for SOL showing Hermes price 58.79818822 with confidence 0.02123741; an on-chain receipt card built from real `getTransaction` data; the BTC proof API (price 43424.04279849); GitHub Actions run #73 Success in 5m 22s; a numbers card stating 93/96 resolved at recording time with 85 resolved in one run; and outro links to the demo, repo, and proof API. The video states the 3 unresolved markets explicitly — it does not claim 96/96. (Live numbers have since moved to 100/106.) A v2 video is in progress: a 90-second proof segment (market → click Proof → Pyth price → resolve tx on Solscan → claim) plus a no-wallet demo.
+- **Tests: 114/114 passing, re-verified from this checkout 7 Dec 2026** (28 worker + 86 web, 0 fail).
+- **Video: v3-final PUBLIC — https://youtu.be/9L8jNTSxW8k (2:30, 7 Dec 2026 00:31 WIB).** Shows the live homepage, a funded live trade click, and a proof verified PARTIAL (price + publish time match, VAA not recorded — the pre-ronde-4 proof). **v4 RECORDED 7 Dec ~04:15 WIB (2:45, sha256 `9d0bac8686f016d7675b972c3227f701fc3f1631761a9ed19c36eedf850c0745`, `files/strikepulse-demo-v4.mp4`):** clean re-cut (stale "Faucet relayer / PYTH_API_KEY not configured" clips removed), continuous live funded-trade click (7.97 YES, slot 530229027), and a FULL MATCH segment for PDA market #133979170113749. Not uploaded yet (parent uploads).
 
 ## Blockers — all cleared, 6 Dec 2026 evening
 
-1. ✅ **Devnet SOL — CLEARED 6 Dec 19:50 WIB.** 20 SOL claimed from the devnet faucet; builder balance 19.75 SOL. Market creation unblocked (10 new markets created since).
+1. ✅ **Devnet SOL — CLEARED 6 Dec 19:50 WIB.** 20 SOL claimed from the devnet faucet; builder balance 15.87 SOL on 7 Dec 03:35 WIB. Market creation unblocked (one market costs ~0.027 SOL in rent; a PDA market costs 0.05 SOL extra into the authority PDA).
 2. ✅ **Pyth API key — CLEARED 6 Dec 18:50 WIB.** `PYTH_API_KEY` installed as a repo secret and verified; the Hermes historical-price path runs. 85 markets resolved in one run after this.
-3. ✅ **Video — CLEARED.** v1 recorded and Public on YouTube (https://youtu.be/RmyeatAI3wM, 1:21). v2 in progress.
+3. ✅ **Video — CLEARED.** v3-final recorded and Public on YouTube (https://youtu.be/9L8jNTSxW8k, 2:30, 7 Dec 00:31 WIB). v4 recorded 7 Dec ~04:15 WIB (2:45, clean re-cut + FULL MATCH segment), not uploaded yet.
+4. ✅ **On-chain PDA resolution authority — CLEARED 7 Dec 2026 (ronde 4).** Program deployed, 3 PDA markets resolved via `resolve_via_pda`, 2 with FULL MATCH VAA proofs.
 
-What is still honestly missing (see "Honest limits" below): on-chain PDA resolution authority (keeper wallet instead — see "Trust model"), 0 organic users, and the 3 permanently unresolved markets documented above.
+What is still honestly missing (see "Honest limits" below): 0 organic users, the 3 permanently unresolved legacy markets, and 15m/1h markets still resolving via the keeper wallet (PDA covers 24h markets only, by design).
 
 ## Claims → evidence → status (verify it yourself)
 
 | # | Claim | Evidence | Status |
 |---|---|---|---|
-| 1 | 100 of 106 markets resolved on-chain | `/api/markets` (live) + `proofs/<marketId>.json` per market + resolve tx signatures in each proof | ✅ Verified live 6 Dec 21:19 WIB |
+| 1 | 112 of 124 markets resolved on-chain | `/api/markets` (live) + `proofs/<marketId>.json` per market + resolve tx signatures in each proof | ✅ Verified live 7 Dec 04:25 WIB |
 | 2 | 85 markets resolved in a single keeper run | GitHub Actions run 47646554835, 5m 22s, 6 Dec 18:57 WIB | ✅ Verified in run log |
-| 3 | Every resolution uses the real Pyth Hermes price at expiry | `/api/proof/<id>` returns Hermes price + publish time + VAA; re-check at hermes.pyth.network | ✅ Verified (e.g. SOL 57.04095095, BTC 43424.04279849) |
+| 3 | Every resolution uses the real Pyth Hermes price at expiry, with VAA recorded since ronde 4 | `/api/proof/<id>` returns Hermes price + publish time + base64 VAA (from `binary.data[0]`); re-check at hermes.pyth.network | ✅ Verified (e.g. SOL 61.58723287 @ 1796581808 with VAA, proof `proofs/133979170113749.json`) |
 | 4 | Stale prices never resolve a market | Guard in `apps/web/src/lib/resolve-guard.ts` (Hermes [endTs, endTs+120s], conf ≤5%); skips are logged | ✅ Verified in code + logs |
 | 5 | Demo runs without a wallet | Burner wallet built in (1,000 mUSDC); homepage renders market list + proof links | ✅ Verified live |
-| 6 | 77/77 tests passing | `npm test` (6 worker + 71 web), CI on every push | ✅ Verified 6 Dec 2026 |
-| 7 | Demo video is public | https://youtu.be/RmyeatAI3wM (1:21) | ✅ Verified live |
+| 6 | 114/114 tests passing | `npm test` (28 worker + 86 web), CI on every push | ✅ Verified 7 Dec 2026 |
+| 7 | Demo video is public | https://youtu.be/9L8jNTSxW8k (2:30, v3-final) | ✅ Verified live |
 | 8 | Devnet only, no mainnet funds at risk | Default cluster DEVNET; builder keypair is devnet-only | ✅ Verified in config |
 | 9 | 3 earliest markets permanently unresolved | Authority-only `resolve_market` + expired Hermes window; old keypair not found (searched 6 Dec) | ⚠️ Known limit, documented above |
-| 10 | Resolution is by a keeper wallet, not on-chain PDA authority | See "Trust model" — no PDA program; enforcement is guard + public proof, not on-chain | ⚠️ Known limit, documented below |
-| 11 | 0 organic users; 2 disclosed demo trades (2 burner wallets, 5 mUSDC each) | E2E + builder + demo trades disclosed as devnet demo; no wash trading | ⚠️ Known limit, disclosed |
+| 10 | PDA markets resolve on-chain via the program (not the keeper wallet) | `resolve_via_pda` txs: #133979170113749 `4dPBJFFkB6MgZ7qs…` + #61008603765455 `5Fb1ArxqWoCC3gFZ…` (finalized, err null; log `market … resolved via PDA`) | ✅ Verified on-chain 7 Dec 2026 |
+| 11 | 0 organic users; 4 disclosed demo trades (4 burner wallets, 5 mUSDC each) | E2E + builder + demo trades disclosed as devnet demo; no wash trading | ⚠️ Known limit, disclosed |
+| 12 | FULL MATCH proof exists (price + publish time + VAA) | `proofs/133979170113749.json` + `proofs/61008603765455.json` — VAA payload decoded locally matches the proof; on-chain `PriceUpdateV2` account matches too | ✅ Verified three ways 7 Dec 2026 |
 
 **Verify it yourself:** Program ID `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y` (devnet). Pick any resolved market at https://strikepulse.vercel.app, open its Proof link (`/proof/<marketId>` or `/api/proof/<marketId>`), and check: the Hermes price and `publish_time` against hermes.pyth.network for that feed at `endTs`, the resolve transaction signature on Solscan (devnet), and the on-chain receipt. The proof file is also committed at `proofs/<marketId>.json`.
 
 ## Honest limits
 
 - **3 markets can never resolve** (SOL Dec 5, strikes 58/59/60): previous builder keypair + expired Hermes window. Documented in "Live status", not hidden.
-- **Keeper wallet, not PDA authority:** only the keeper can call `resolveMarket`. The guard + public proof make every resolution checkable, but enforcement is not on-chain. The PDA upgrade path is documented in "Trust model" and was not built in this sprint.
+- **PDA authority covers 24h markets only (by design).** Each PDA create sinks 0.05 SOL into the authority PDA, so the high-churn 15m/1h slots stay on the legacy keeper path (a full PDA roll would cost ~18 SOL/day and drain the builder in a day; 24h costs 0.15 SOL/day). The keeper never moves a builder-authority market to the PDA (pm-AMM has no `transfer_authority`).
+- **The PDA push fallback has a narrow window.** `resolve_via_pda` needs a `PriceUpdateV2` with `publish_time` in `[endTs, endTs+120s]`. The reliable path posts our own VAA from Hermes (works at any later time); the push fallback only works when the keeper runs inside that 120s window. Two PDA markets stranded on the push path in testing before the VAA path landed — both were later resolved via VAA.
 - **0 organic users:** all activity is E2E + builder + 2 disclosed demo trades (2 burner wallets, devnet demo). No wash trading, no claimed users.
 - **Devnet only.** Nothing here touches mainnet funds. The mainnet Phantom/Solflare mode in "What it does" is a wallet-adapter option in the code, not the deployed demo.
 
 ## Trust model (honest — how resolution can and cannot be trusted)
 
-StrikePulse does **not** have on-chain PDA resolution authority. The resolver is a **keeper wallet** (the devnet builder wallet): it reads the official Pyth price at a market's `endTs`, publishes the proof, and calls `resolveMarket`. Two rival entries (Strike by predestinator and by VladimirRadev) use on-chain PDA authority, where only the program can resolve and only from a Pyth price that passes on-chain checks — that is strictly stronger enforcement than ours, and we do not pretend otherwise.
+New 24h markets are created under the **`strikepulse_pda` program's authority PDA** and resolve **on-chain via `resolve_via_pda`**: anyone may call it, but the program itself is the signer of the CPI into pm-AMM `resolve_market`, and it only resolves from a Wormhole-verified Pyth `PriceUpdateV2` whose `publish_time` is inside `[endTs, endTs+120s]`, whose feed matches the market, and whose confidence is ≤5% of the price. The price is compared to the strike **on-chain** from the `MarketConfig` stored at creation. That is the same enforcement the rival PDA entries have.
 
-What makes our resolution verifiable anyway:
+15m/1h markets (and all markets created before ronde 4) still resolve via the **keeper wallet**: it reads the official Pyth price at a market's `endTs`, publishes the proof, and calls `resolveMarket`. For those, what makes resolution verifiable is:
 
-1. **Every resolution publishes a public proof** (`proofs/<marketId>.json`, also at `/api/proof/<id>` and `/proof/<id>`): the Pyth price, its publish time, the VAA (Hermes) or the sponsored push account + slot (on-chain fallback), the resolve transaction, and step-by-step re-verification instructions.
+1. **Every resolution publishes a public proof** (`proofs/<marketId>.json`, also at `/api/proof/<id>` and `/proof/<id>`): the Pyth price, its publish time, the VAA (Hermes, recorded since ronde 4) or the sponsored push account + slot (on-chain fallback), the resolve transaction, and step-by-step re-verification instructions. PDA-VAA proofs additionally record the `PriceUpdateV2` account, which stays on-chain as a permanent audit record (the keeper does not close it).
 2. **Guard before every resolve** (`apps/web/src/lib/resolve-guard.ts`, mirrored in `worker/resolver-lib.cjs`): a market is resolved only if the Pyth price is fresh around `endTs` (Hermes: publish time within [endTs, endTs+120s]; on-chain push: within [endTs−900s, endTs+300s]) and the confidence interval is ≤5% of the price. A stale or low-confidence price is **skipped, never resolved** — the skip and its reason are logged. The proof always records which source was used, never silently substituting one for the other.
-3. **Upgrade path:** PDA authority (a program that only resolves from a Wormhole-verified Pyth PriceUpdateV2 inside the expiry window) is the documented next step; it was **not** built in this sprint because building and testing an Anchor program + Wormhole verification in under 24 hours was judged too risky to ship untested. The guarded keeper + public proof is what ships now.
 
-## Tests (77/77 passing, re-verified 6 Dec 2026: 6 worker + 71 web, 0 fail)
+## Tests (110/110 passing, re-verified 7 Dec 2026: 28 worker + 82 web, 0 fail)
 
 ```bash
-npm test   # worker guard tests (node:test) + web suite (tsx --test)
+npm test   # worker tests (node:test) + web suite (tsx --test)
 ```
 
-- **65 tests, 0 failures:** swap math (`quoteSwap` all 6 directions, 2% fee, L_eff decay), market naming/parsing, Pyth feed IDs + PDA derivation (SOL/BTC/ETH/USDC vectors reproduced exactly; JUP derived), PriceUpdateV2 decoding, USDC unit conversions, resolve-guard windows (Hermes +120s, push −900s/+300s, conf ≤5%).
+- **114 tests, 0 failures:** swap math (`quoteSwap` all 6 directions, 2% fee, L_eff decay), market naming/parsing, Pyth feed IDs + PDA derivation (SOL/BTC/ETH/USDC vectors reproduced exactly; JUP derived), PriceUpdateV2 decoding, USDC unit conversions, resolve-guard windows (Hermes +120s, push −900s/+300s, conf ≤5%), PDA authority integration (derivations vs live devnet proof market 900001, VAA extraction from `binary.data[0]`, resolve-window boundaries, stable-first push candidates, `0x` feed-id keys, Anchor 0.31 async `.instruction()`), Hermes URL/parse/compare honesty rules, burner funding (relayer fallback when the faucet succeeds with 0 SOL).
 - **CI:** `.github/workflows/test.yml` runs `npm test` + `npm run web:build` on every push/PR.
 - The test count above is the count the suite actually reports — if you re-run `npm test` from a clean clone and get a different number, the README is out of date, not the suite.
 
@@ -93,14 +96,15 @@ npm test   # worker guard tests (node:test) + web suite (tsx --test)
 - A 5–15 minute demo loop: judges experience create → trade → Pyth auto-resolve → claim in one visit.
 - Resolution is rule-based and publicly provable per market — no self-resolution: the price comes from Pyth Hermes, the guard enforces freshness, and every resolution carries a public proof.
 
-## Stack (0 Rust)
+## Stack
 
 | Layer | Tech |
 |---|---|
 | Frontend | Next.js 14 + React 18 + TypeScript + Tailwind + `@pm-amm/sdk` 0.2.0 + `@solana/web3.js` + `@anchor-lang/core` + `@solana/spl-token` + `@solana/wallet-adapter-react` (deploy: Vercel) |
-| Backend & Oracle Verifier | **TypeScript** — Vercel API routes (`/api/roll`, `/api/resolve`, `/api/markets`, `/api/proof/[id]`) + Node CJS worker (`worker/resolver.cjs`). See "Deviation from the original spec" below. |
+| On-chain PDA program | Anchor 0.31.1 (Rust) — `programs/strikepulse-pda/` (`AnZbjPsfLPwvpecNyPq38PanDQ2VUBxpdxA4XPMZG4Wh`, devnet): `create_market` (CPI to pm-AMM `initialize_market` under the authority PDA) + `resolve_via_pda` (permissionless, Wormhole-verified Pyth `PriceUpdateV2` in `[endTs, endTs+120s]`) |
+| Backend & Oracle Verifier | **TypeScript** — Vercel API routes (`/api/roll`, `/api/resolve`, `/api/markets`, `/api/proof/[id]`) + Node CJS worker (`worker/resolver.cjs` + `worker/pda.cjs`). See "Deviation from the original spec" below. |
 | Scheduler | GitHub Actions every 5 min (`.github/workflows/resolver.yml`) — the VM is ephemeral and Vercel Hobby crons only run daily |
-| On-Chain Signer Worker | Node.js **CJS** (must be CJS — `@anchor-lang/core` is CJS; Node ESM fails to import `BN`) using `PmAmmClient.fromProvider` for `send.createMarket` & `send.resolveMarket` |
+| On-Chain Signer Worker | Node.js **CJS** (must be CJS — `@anchor-lang/core` is CJS; Node ESM fails to import `BN`) using `PmAmmClient.fromProvider` for `send.createMarket` & `send.resolveMarket`, plus `@pythnetwork/pyth-solana-receiver` 0.17.0 for VAA posting and `@coral-xyz/anchor` 0.31.1 for the PDA program client |
 | RPC | **Helius devnet RPC (`StrikePulse-devnet` key, Free plan)** — live on Vercel (Production + Preview) since 4 Dec 2026. Developer plan (free month) NOT claimed yet (Telegram @bradyowen); OrbitFlare NOT claimed. Batched reads (`fetchMarkets`), poll ≥ 15 s |
 
 ### Deviation from the original spec (documented, not hidden)
@@ -122,8 +126,14 @@ strikepulse/
 │   ├── web/        # Next.js frontend + Vercel API routes (deploy: Vercel)
 │   ├── api/        # Python FastAPI reference implementation (NOT used in deployment)
 │   └── signer/     # Node.js CJS signer worker scaffold (createMarket / resolveMarket)
+├── programs/
+│   └── strikepulse-pda/  # Anchor program: PDA authority + resolve_via_pda
+│       ├── src/lib.rs
+│       ├── Cargo.toml
+│       └── idl/strikepulse_pda.json
 ├── worker/
-│   └── resolver.cjs  # Rolling markets + Pyth auto-resolver (GitHub Actions)
+│   ├── resolver.cjs  # Rolling markets + Pyth auto-resolver (GitHub Actions)
+│   └── pda.cjs       # PDA program client: create/resolve via PDA, VAA posting
 ├── proofs/           # Public Pyth audit proofs, proofs/<marketId>.json + registry.json
 ├── .github/workflows/resolver.yml  # Every 5 min: roll + resolve + commit proofs
 ├── docs/

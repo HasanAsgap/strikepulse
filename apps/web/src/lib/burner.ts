@@ -157,7 +157,31 @@ export async function ensureFunded(connection: Connection, owner: PublicKey) {
   if (before.sol >= LOW.sol && before.usdc >= LOW.usdc) return { balances: before, fund: null };
   const fund = await fundBurner(connection, owner);
   if (fund.funded) {
-    return { balances: await getBalances(connection, owner), fund };
+    const after = await getBalances(connection, owner);
+    // The faucet can succeed while giving 0 SOL (its SOL pool is capped) —
+    // a burner with 0 SOL cannot pay fees, so every trade fails simulation
+    // ("This account may not be used to pay transaction fees"). Top the SOL
+    // up from the server relayer in that case, so a fresh visitor can trade
+    // on the first visit instead of hitting a dead trade button.
+    if (after.sol < LOW.sol) {
+      const relay = await fundFromRelayer(owner);
+      if (relay.funded) {
+        // Annotate explicitly: without it TS widens `funded: true` to
+        // `boolean` in the inferred return type, which breaks the
+        // discriminated union in providers.tsx (`res.reason`).
+        const combined: FundResult = {
+          funded: true,
+          signature: relay.signature,
+          usdc: fund.usdc,
+          sol: relay.sol,
+        };
+        return {
+          balances: await getBalances(connection, owner),
+          fund: combined,
+        };
+      }
+    }
+    return { balances: after, fund };
   }
   // Faucet refused (e.g. daily cap). If SOL is the blocker, ask the server
   // relayer for starter SOL — mUSDC still comes from the faucet.
