@@ -4,8 +4,9 @@
  * Proof page — the public, human-readable Pyth audit proof for one market.
  *
  * Shows the price, the sponsored push feed account + slot (on-chain proof —
- * there is NO VAA in any proof today; Hermes needs a Pyth API key we do not
- * have), the resolve transaction, and the exact steps anyone can follow to
+ * there is NO VAA in any proof today; the server-side verify route needs
+ * PYTH_API_KEY configured on Vercel), the resolve transaction, and the exact
+ * steps anyone can follow to
  * re-verify the proof independently. If no proof exists yet the page says so
  * honestly instead of inventing one.
  */
@@ -151,12 +152,12 @@ export default function ProofPage({ params }: { params: { id: string } }) {
             )}
           </dl>
           <HermesVerifyButton
+            marketId={proof.marketId}
             feedId={p.feedId}
             publishTime={p.publishTime}
             rawPrice={p.rawPrice}
             expo={p.expo}
             vaa={p.vaa}
-            hermesUrl={p.hermesUrl}
           />
           {p.source === "onchain-push" && (
             <p className="mt-3 text-sm text-amber-300">
