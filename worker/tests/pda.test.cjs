@@ -21,6 +21,7 @@ const {
   decodePriceUpdateV2,
   decodeMarketAccount,
   decodeMarketConfig,
+  depositLiquidityHttp,
 } = require("../pda.cjs");
 
 const BUILDER = "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW";
@@ -146,6 +147,138 @@ describe("decodePriceUpdateV2", () => {
   });
 });
 
+describe("depositLiquidityHttp — websocket-timeout recovery", () => {
+  it("returns the signature when the timed-out tx actually landed", async () => {
+    const sig = "5XyaiteuBXzmyTakWy4rrXXkvrxTMtL2J87kEjuhAHmxinRxbmo7iYLEA6QLTfwQ2WmY9EdpZWny25bdD4juCwoK";
+    const fakeClient = {
+      send: {
+        depositLiquidity: async () => {
+          throw new Error(
+            `Transaction was not confirmed in 30.00 seconds. It is unknown if it succeeded or failed. Check signature ${sig} using the Solana Explorer or CLI tools.`,
+          );
+        },
+      },
+    };
+    const fakeConn = {
+      getSignatureStatuses: async () => ({
+        value: [{ confirmationStatus: "finalized", err: null }],
+      }),
+    };
+    const out = await depositLiquidityHttp({
+      conn: fakeConn,
+      client: fakeClient,
+      marketPda: "EqsZv5sKPo3B19voCN3hBi4d7MYpPqAwivbu6G5HL5bB",
+      amountUsdc: 20,
+    });
+    assert.equal(out, sig);
+  });
+
+  it("rethrows when the error carries no signature", async () => {
+    const fakeClient = { send: { depositLiquidity: async () => { throw new Error("insufficient funds"); } } };
+    const fakeConn = { getSignatureStatuses: async () => ({ value: [null] }) };
+    await assert.rejects(
+      () => depositLiquidityHttp({ conn: fakeConn, client: fakeClient, marketPda: "EqsZv5sKPo3B19voCN3hBi4d7MYpPqAwivbu6G5HL5bB", amountUsdc: 20 }),
+      /insufficient funds/,
+    );
+  });
+});
+describe("pickPushCandidate — stable account first, ephemeral fallback", () => {
+  const FEED = "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d";
+  const STABLE = "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE";
+  const END_TS = 1796581808;
+
+  function priceUpdateBuf(publishTime, price) {
+    const buf = Buffer.alloc(101);
+    Buffer.from("22f123639d7ef4cd", "hex").copy(buf, 0);
+    buf[40] = 1;
+    Buffer.from(FEED, "hex").copy(buf, 41);
+    buf.writeBigInt64LE(BigInt(price), 73);
+    buf.writeBigUInt64LE(100000n, 81);
+    buf.writeInt32LE(-8, 89);
+    buf.writeBigInt64LE(BigInt(publishTime), 93);
+    return buf;
+  }
+  function mockConn({ stablePublishTime, freshest }) {
+    const { PublicKey } = require("@solana/web3.js");
+    return {
+      getAccountInfo: async (pubkey) => {
+        if (pubkey.toBase58() === STABLE) {
+          if (stablePublishTime === null) return null;
+          return { owner: new PublicKey("rec5EKMGg6MxZYaMdyBfgwp4d5rB9T1VQH5pJv5LtFJ"), data: priceUpdateBuf(stablePublishTime, 6159129685) };
+        }
+        return null;
+      },
+      getProgramAccounts: async () => (freshest ?? []).map((f) => ({
+        pubkey: new PublicKey(f.key),
+        account: { data: priceUpdateBuf(f.publishTime, 6156873859) },
+      })),
+    };
+  }
+
+  it("prefers the stable account when it is in-window", async () => {
+    const { pickPushCandidate } = require("../pda.cjs");
+    const conn = mockConn({
+      stablePublishTime: END_TS + 57,
+      freshest: [{ key: "FVixjQWySzZ7wNRJmDVDopkDH8s8vJncC2SBXv3hmPw4", publishTime: END_TS + 6 }],
+    });
+    const c = await pickPushCandidate(conn, FEED, STABLE, END_TS);
+    assert.equal(c.key, STABLE);
+    assert.equal(c.publishTime, END_TS + 57);
+  });
+
+  it("falls through to the freshest account when the stable one is out of window", async () => {
+    const { pickPushCandidate } = require("../pda.cjs");
+    const conn = mockConn({
+      stablePublishTime: END_TS - 500,
+      freshest: [{ key: "FVixjQWySzZ7wNRJmDVDopkDH8s8vJncC2SBXv3hmPw4", publishTime: END_TS + 6 }],
+    });
+    const c = await pickPushCandidate(conn, FEED, STABLE, END_TS);
+    assert.equal(c.key, "FVixjQWySzZ7wNRJmDVDopkDH8s8vJncC2SBXv3hmPw4");
+  });
+
+  it("returns null when nothing is in-window", async () => {
+    const { pickPushCandidate } = require("../pda.cjs");
+    const conn = mockConn({ stablePublishTime: null, freshest: [] });
+    assert.equal(await pickPushCandidate(conn, FEED, STABLE, END_TS), null);
+  });
+});
+describe("resolvePdaMarketWithVaa — feed-id key format (0x bug)", () => {
+  it("passes 0x-prefixed feed ids to the receiver SDK (bare hex misses the lookup)", async () => {
+    const { PublicKey } = require("@solana/web3.js");
+    const { resolvePdaMarketWithVaa, PDA_AUTHORITY, PDA_CONFIG } = require("../pda.cjs");
+    const FEED = "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d";
+    const seenKeys = [];
+    const fakePriceUpdate = new PublicKey("7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE");
+    const fakeBuilder = {
+      addPostPriceUpdates: async () => {},
+      getPriceUpdateAccount: (key) => { seenKeys.push(key); return fakePriceUpdate; },
+      addPriceConsumerInstructions: async (fn) => { await fn((key) => { seenKeys.push(key); return fakePriceUpdate; }); },
+      buildVersionedTransactions: async () => [],
+    };
+    const fakeReceiver = { newTransactionBuilder: () => fakeBuilder };
+    const fakeCaller = { publicKey: new PublicKey("HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW") };
+    const fakeProgram = {
+      provider: { wallet: { publicKey: fakeCaller.publicKey } },
+      methods: {
+        resolveViaPda: () => ({
+          accounts: () => ({ instruction: () => ({ keys: [], programId: PDA_AUTHORITY, data: Buffer.alloc(0) }) }),
+        }),
+      },
+    };
+    const out = await resolvePdaMarketWithVaa({
+      conn: {},
+      caller: fakeCaller,
+      program: fakeProgram,
+      pythReceiver: fakeReceiver,
+      marketId: 900001,
+      feedIdHex: FEED,
+      vaaBase64: "AQID",
+    });
+    assert.deepEqual(seenKeys, [`0x${FEED}`, `0x${FEED}`]);
+    assert.equal(out.priceUpdateAccount, fakePriceUpdate.toBase58());
+    assert.deepEqual(out.signatures, []);
+  });
+});
 describe("decodeMarketAccount / decodeMarketConfig", () => {
   it("decodes a synthetic pm-AMM market account", () => {
     const buf = Buffer.alloc(315);

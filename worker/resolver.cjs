@@ -38,10 +38,11 @@ const {
   isPdaAuthority,
   freshMarketId,
   createPdaMarket,
+  depositLiquidityHttp,
   loadPdaProgram,
   loadPythReceiver,
   extractVaaFromHermes,
-  freshestPriceUpdate,
+  pickPushCandidate,
   isInResolveWindow,
   resolvePdaMarketWithVaa,
   resolvePdaMarketWithPushAccount,
@@ -399,7 +400,7 @@ async function main() {
             `createPdaMarket ${name}`,
           );
           const seedSig = await withRateLimitRetry(
-            () => client.send.depositLiquidity(new PublicKey(marketPda), SEED_USDC),
+            () => depositLiquidityHttp({ conn, client, marketPda, amountUsdc: SEED_USDC }),
             `depositLiquidity #${marketId}`,
           );
           console.log(`created PDA #${marketId} ${name} (${signature.slice(0, 12)}…; seed ${seedSig.slice(0, 12)}…)`);
@@ -492,53 +493,74 @@ async function main() {
           resolveSignatures = signatures;
         } else {
           // PDA market, push fallback: consume an existing in-window
-          // PriceUpdateV2 posted by the sponsored push feed. Skip honestly
-          // when none exists in the [endTs, endTs+120s] window.
-          const { best } = await freshestPriceUpdate(conn, FEEDS[parsed.asset]);
-          if (!best || !isInResolveWindow(best.publishTime, endTs)) {
-            console.log(`skip PDA #${marketId} ${name}: no in-window on-chain price update (freshest publish_time ${best ? best.publishTime : "none"}; window [${endTs}, ${endTs + 120}]) (no resolve call)`);
+          // PriceUpdateV2. The stable sponsored push account is tried
+          // first (updated in place, never closed); the freshest
+          // ephemeral accounts are often closed by their poster within
+          // seconds, which surfaces as WrongPriceUpdateOwner (6015) —
+          // retry with the next candidate instead of failing. Skip
+          // honestly when no in-window update exists.
+          let pushSig = null;
+          let pushCandidate = null;
+          for (let attempt = 1; attempt <= 3 && !pushSig; attempt++) {
+            const best = await pickPushCandidate(conn, FEEDS[parsed.asset], FEED_ACCOUNTS[parsed.asset], endTs);
+            if (!best) break;
+            const pushProof = {
+              source: "onchain-push",
+              asset: parsed.asset,
+              feedId: FEEDS[parsed.asset],
+              publishTime: best.publishTime,
+              price: Number(best.price) * Math.pow(10, best.exponent),
+              rawPrice: best.price,
+              expo: best.exponent,
+              conf: Number(best.conf) * Math.pow(10, best.exponent),
+              account: best.key,
+              slot: await conn.getSlot("confirmed"),
+            };
+            const pushDecision = evaluateResolveGuard(pushProof, endTs);
+            console.log(formatDecisionLog(marketId, pushDecision));
+            if (!pushDecision.ok) {
+              console.log(`skip PDA #${marketId} ${name}: ${pushDecision.reason} (no resolve call)`);
+              break;
+            }
+            try {
+              const { signature: s } = await withRateLimitRetry(
+                () =>
+                  resolvePdaMarketWithPushAccount({
+                    conn,
+                    caller: kp,
+                    program: getPdaProgram(),
+                    marketId,
+                    priceUpdatePubkey: best.key,
+                  }),
+                `resolvePdaMarketWithPushAccount #${marketId}`,
+              );
+              pushSig = s;
+              pushCandidate = pushProof;
+            } catch (e) {
+              // 6015 WrongPriceUpdateOwner = the account was closed
+              // between pick and send; retry with the next candidate.
+              if (/6015|WrongPriceUpdateOwner/.test(e.message) && attempt < 3) {
+                console.log(`push candidate ${best.key} closed mid-flight (6015) — retrying with the next candidate`);
+                continue;
+              }
+              throw e;
+            }
+          }
+          if (!pushSig) {
+            console.log(`skip PDA #${marketId} ${name}: no in-window on-chain price update (window [${endTs}, ${endTs + 120}]) (no resolve call)`);
             continue;
           }
-          const pushProof = {
-            source: "onchain-push",
-            asset: parsed.asset,
-            feedId: FEEDS[parsed.asset],
-            publishTime: best.publishTime,
-            price: Number(best.price) * Math.pow(10, best.exponent),
-            rawPrice: best.price,
-            expo: best.exponent,
-            conf: Number(best.conf) * Math.pow(10, best.exponent),
-            account: best.key,
-            slot: await conn.getSlot("confirmed"),
-          };
-          const pushDecision = evaluateResolveGuard(pushProof, endTs);
-          console.log(formatDecisionLog(marketId, pushDecision));
-          if (!pushDecision.ok) {
-            console.log(`skip PDA #${marketId} ${name}: ${pushDecision.reason} (no resolve call)`);
-            continue;
-          }
-          const { signature: pushSig } = await withRateLimitRetry(
-            () =>
-              resolvePdaMarketWithPushAccount({
-                conn,
-                caller: kp,
-                program: getPdaProgram(),
-                marketId,
-                priceUpdatePubkey: best.key,
-              }),
-            `resolvePdaMarketWithPushAccount #${marketId}`,
-          );
           signature = pushSig;
           resolution = "pda-push";
           // The proof must record the price that actually resolved it.
-          proof.source = pushProof.source;
-          proof.publishTime = pushProof.publishTime;
-          proof.price = pushProof.price;
-          proof.rawPrice = pushProof.rawPrice;
-          proof.expo = pushProof.expo;
-          proof.conf = pushProof.conf;
-          proof.account = pushProof.account;
-          proof.slot = pushProof.slot;
+          proof.source = pushCandidate.source;
+          proof.publishTime = pushCandidate.publishTime;
+          proof.price = pushCandidate.price;
+          proof.rawPrice = pushCandidate.rawPrice;
+          proof.expo = pushCandidate.expo;
+          proof.conf = pushCandidate.conf;
+          proof.account = pushCandidate.account;
+          proof.slot = pushCandidate.slot;
           delete proof.vaa;
           delete proof.vaaEncoding;
           delete proof.hermesUrl;

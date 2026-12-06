@@ -221,11 +221,14 @@ function decodePriceUpdateV2(data) {
 }
 
 /**
- * Freshest fully-verified PriceUpdateV2 for a feed, from any poster.
+ * Freshest fully-verified PriceUpdateV2s for a feed, from any poster.
  * Same getProgramAccounts lookup the spike proof used (discriminator +
- * feed memcmp filters, verification_level == Full).
+ * feed memcmp filters, verification_level == Full). Returns the single
+ * freshest as `best` plus the top 5 as `top` — the freshest account is
+ * often an ephemeral one-off that its poster closes within seconds, so
+ * callers must be ready to fall through to the next candidate.
  */
-async function freshestPriceUpdate(conn, feedIdHex) {
+async function freshestPriceUpdate(conn, feedIdHex, limit = 5) {
   const bs58 = require("bs58");
   const disc = bs58.encode(Buffer.from([34, 241, 35, 99, 157, 126, 244, 205]));
   const feed = bs58.encode(Buffer.from(feedIdHex, "hex"));
@@ -236,23 +239,73 @@ async function freshestPriceUpdate(conn, feedIdHex) {
     ],
   });
   const now = Math.floor(Date.now() / 1000);
-  let best = null;
+  const list = [];
   for (const a of accs) {
     const d = a.account.data;
     if (d[40] !== 1) continue; // Full only
-    const pub = Number(d.readBigInt64LE(93));
-    if (!best || pub > best.publishTime) {
-      best = {
-        key: a.pubkey.toBase58(),
-        publishTime: pub,
-        price: d.readBigInt64LE(73).toString(),
-        conf: d.readBigUInt64LE(81).toString(),
-        exponent: d.readInt32LE(89),
-        ageS: now - pub,
-      };
+    list.push({
+      key: a.pubkey.toBase58(),
+      publishTime: Number(d.readBigInt64LE(93)),
+      price: d.readBigInt64LE(73).toString(),
+      conf: d.readBigUInt64LE(81).toString(),
+      exponent: d.readInt32LE(89),
+      ageS: now - Number(d.readBigInt64LE(93)),
+    });
+  }
+  list.sort((a, b) => b.publishTime - a.publishTime);
+  return { total: accs.length, best: list[0] ?? null, top: list.slice(0, limit) };
+}
+
+/**
+ * Read + validate one PriceUpdateV2 account live: must exist, be owned by
+ * the Pyth receiver, be fully verified, and hold the expected feed.
+ * Returns the decoded update or null (never throws for a bad account —
+ * callers treat null as "try the next candidate").
+ */
+async function readPriceUpdateAccount(conn, pubkey, feedIdHex) {
+  try {
+    const info = await conn.getAccountInfo(new PublicKey(pubkey));
+    if (!info) return null;
+    if (!info.owner.equals(PYTH_RECEIVER_PROGRAM)) return null;
+    const d = decodePriceUpdateV2(info.data);
+    if (d.feedId !== feedIdHex.toLowerCase()) return null;
+    return {
+      key: new PublicKey(pubkey).toBase58(),
+      publishTime: Number(d.publishTime),
+      price: d.price.toString(),
+      conf: d.conf.toString(),
+      exponent: d.expo,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Pick the best in-window PriceUpdateV2 for a PDA push-fallback resolve.
+ * The known stable sponsored push account (updated in place by the push
+ * oracle, never closed) is tried FIRST — the freshest ephemeral accounts
+ * are often closed by their poster within seconds, which surfaces on-chain
+ * as WrongPriceUpdateOwner (6015). Then the freshest few, newest first.
+ * Returns the candidate or null when none is in-window right now.
+ */
+async function pickPushCandidate(conn, feedIdHex, stableAccountPubkey, endTs) {
+  const seen = new Set();
+  const candidates = [];
+  if (stableAccountPubkey) {
+    const stable = await readPriceUpdateAccount(conn, stableAccountPubkey, feedIdHex);
+    if (stable && isInResolveWindow(stable.publishTime, endTs)) {
+      seen.add(stable.key);
+      candidates.push(stable);
     }
   }
-  return { total: accs.length, best };
+  const { top } = await freshestPriceUpdate(conn, feedIdHex);
+  for (const c of top) {
+    if (seen.has(c.key)) continue;
+    seen.add(c.key);
+    if (isInResolveWindow(c.publishTime, endTs)) candidates.push(c);
+  }
+  return candidates[0] ?? null;
 }
 
 /** Decode a pm-AMM market account: authority + end_ts + resolved + side. */
@@ -415,15 +468,21 @@ async function resolvePdaMarketWithVaa({
   feedIdHex,
   vaaBase64,
 }) {
+  // The receiver SDK keys its priceFeedIdToPriceUpdateAccount map as
+  // "0x" + feedIdHex (see PythSolanaReceiver.cjs addPostPriceUpdates).
+  // Passing the bare hex silently misses the lookup and throws
+  // "No price update account found for the price feed ID …" even though
+  // the VAA was posted fine. Always use the 0x-prefixed key here.
+  const feedIdKey = `0x${feedIdHex.toLowerCase()}`;
   const builder = pythReceiver.newTransactionBuilder({ closeUpdateAccounts: false });
   await builder.addPostPriceUpdates([vaaBase64]);
-  const priceUpdateAccount = builder.getPriceUpdateAccount(feedIdHex);
+  const priceUpdateAccount = builder.getPriceUpdateAccount(feedIdKey);
   await builder.addPriceConsumerInstructions(async (getPriceUpdateAccount) => [
     {
       instruction: buildResolveViaPdaIx(
         program,
         marketId,
-        getPriceUpdateAccount(feedIdHex),
+        getPriceUpdateAccount(feedIdKey),
       ),
       signers: [],
     },
@@ -472,6 +531,24 @@ async function resolvePdaMarketWithPushAccount({
   return { signature: sig, priceUpdateAccount: priceUpdatePubkey };
 }
 
+/**
+ * Seed a PDA market with liquidity through the pm-AMM SDK, confirming over
+ * HTTP. The SDK confirms via websocket; where wss is broken (this VM's
+ * proxy) the send can time out AFTER the transaction landed. The signature
+ * is in the timeout error — confirm it over HTTP before declaring failure,
+ * so a landed seed is never mistaken for a failed one.
+ */
+async function depositLiquidityHttp({ conn, client, marketPda, amountUsdc }) {
+  try {
+    return await client.send.depositLiquidity(new PublicKey(marketPda), amountUsdc);
+  } catch (e) {
+    const m = /Check signature (\w+)/.exec(e.message || "");
+    if (!m) throw e;
+    await confirmHttp(conn, m[1]);
+    return m[1];
+  }
+}
+
 module.exports = {
   PDA_PROGRAM_ID,
   PDA_AUTHORITY,
@@ -493,6 +570,8 @@ module.exports = {
   fetchVaaFromHermes,
   decodePriceUpdateV2,
   freshestPriceUpdate,
+  readPriceUpdateAccount,
+  pickPushCandidate,
   decodeMarketAccount,
   decodeMarketConfig,
   loadPdaProgram,
@@ -500,6 +579,7 @@ module.exports = {
   confirmHttp,
   sendMethod,
   createPdaMarket,
+  depositLiquidityHttp,
   buildResolveViaPdaIx,
   resolvePdaMarketWithVaa,
   resolvePdaMarketWithPushAccount,
