@@ -9,8 +9,16 @@
 # Secrets (repo Settings > Secrets and variables > Actions):
 #   BUILDER_KEYPAIR_JSON — devnet builder keypair, JSON array of secret bytes.
 #                          DEVNET ONLY. Never reuse on mainnet.
+#   PYTH_API_KEY — Pyth API key (free at https://app.pyth.com/signup).
+#                  Without it Hermes returns 401 and the worker falls back to
+#                  the on-chain push feed, whose price is too stale at expiry
+#                  for the resolve guard — expired markets stay unresolved.
 #   STRIKEPULSE_CRON_SECRET — (optional) shared secret for the /api/roll and
 #                          /api/resolve endpoints.
+# Variables (same Settings page):
+#   SOLANA_RPC_URL — devnet RPC endpoint (Helius devnet URL). When unset the
+#                  worker falls back to https://api.devnet.solana.com, which
+#                  rate-limits (429) under the 5-minute schedule.
 name: strikepulse-resolver
 
 on:
@@ -34,6 +42,7 @@ jobs:
       - name: Roll + resolve
         env:
           BUILDER_KEYPAIR_JSON: ${{ secrets.BUILDER_KEYPAIR_JSON }}
+          PYTH_API_KEY: ${{ secrets.PYTH_API_KEY }}
           SOLANA_RPC_URL: ${{ vars.SOLANA_RPC_URL }}
         run: node worker/resolver.cjs
       - name: Commit proofs + registry

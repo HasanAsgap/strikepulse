@@ -189,6 +189,26 @@ function verifyInstructions(proof) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Rate-limit errors happen BEFORE a transaction is sent (blockhash fetch),
+// so retrying them cannot double-send. Only 429 / blockhash-fetch failures
+// are retried; every other error (incl. insufficient lamports) fails fast.
+const RATE_LIMIT_RE = /429|too many requests|failed to get recent blockhash|blockhash not found/i;
+async function withRateLimitRetry(fn, label, attempts = 3) {
+  for (let i = 1; i <= attempts; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (i < attempts && RATE_LIMIT_RE.test(e.message)) {
+        const wait = 15000 * i;
+        console.log(`${label}: rate-limited (attempt ${i}/${attempts}) — retrying in ${wait / 1000}s`);
+        await sleep(wait);
+        continue;
+      }
+      throw e;
+    }
+  }
+}
+
 function decodeName(name) {
   if (typeof name === "string") return name;
   return Buffer.from(name.filter((b) => b !== 0)).toString("utf8");
@@ -279,11 +299,11 @@ async function main() {
   const client = PmAmmClient.fromProvider(provider, PROGRAM_ID, USDC_MINT);
   const builder = kp.publicKey.toBase58();
   const now = Math.floor(Date.now() / 1000);
-  console.log(`StrikePulse resolver — builder ${builder} dryRun=${DRY_RUN}`);
+  console.log(`StrikePulse resolver — builder ${builder} dryRun=${DRY_RUN} rpc=${RPC} hermes=${PYTH_API_KEY ? "api-key" : "unset (on-chain push fallback)"}`);
 
   await ensureFunds(conn, kp.publicKey);
 
-  const all = await client.fetchAllMarkets(443);
+  const all = await withRateLimitRetry(() => client.fetchAllMarkets(443), "fetchAllMarkets");
   const ours = all.filter(({ account }) => {
     if (!parseMarketName(decodeName(account.name))) return false;
     return account.authority.toBase58() === builder;
@@ -316,12 +336,16 @@ async function main() {
         continue;
       }
       try {
-        const { marketId, marketPda, signature } = await client.send.createMarket({
-          name,
-          durationSecs: duration,
-          initialPriceBps: 5000,
-          depositUsdc: SEED_USDC,
-        });
+        const { marketId, marketPda, signature } = await withRateLimitRetry(
+          () =>
+            client.send.createMarket({
+              name,
+              durationSecs: duration,
+              initialPriceBps: 5000,
+              depositUsdc: SEED_USDC,
+            }),
+          `createMarket ${name}`,
+        );
         console.log(`created #${marketId} ${name} (${signature.slice(0, 12)}…)`);
         created.push({ marketId, marketPda, signature, name, asset, strike, duration, endTs: end });
         await sleep(1500); // be gentle with the public RPC
@@ -362,7 +386,10 @@ async function main() {
       const side = proof.price > parsed.strike ? "yes" : "no";
       let signature = "dry-run";
       if (!DRY_RUN) {
-        signature = await client.send.resolveMarket(publicKey, side);
+        signature = await withRateLimitRetry(
+          () => client.send.resolveMarket(publicKey, side),
+          `resolveMarket #${marketId}`,
+        );
       }
       const doc = {
         marketId,
@@ -387,7 +414,7 @@ async function main() {
   }
 
   // ---- REGISTRY ----
-  const fresh = await client.fetchAllMarkets(443);
+  const fresh = await withRateLimitRetry(() => client.fetchAllMarkets(443), "fetchAllMarkets (registry)");
   const rows = fresh
     .filter(({ account }) => parseMarketName(decodeName(account.name)) && account.authority.toBase58() === builder)
     .map(({ publicKey, account }) => ({
