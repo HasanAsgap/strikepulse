@@ -27,26 +27,40 @@ const LIVE = {
 };
 
 describe("hermesPriceUrl", () => {
-  it("builds the exact Hermes price-at-timestamp URL", () => {
+  it("builds the exact Hermes price-at-timestamp URL (with &encoding=base64 for the VAA)", () => {
     assert.equal(
       hermesPriceUrl(RECORDED.feedId, RECORDED.publishTime),
-      "https://hermes.pyth.network/v2/updates/price/1796486462?ids[]=ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+      "https://hermes.pyth.network/v2/updates/price/1796486462?ids[]=ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d&encoding=base64",
     );
   });
 });
 
 describe("parseHermesPriceResponse", () => {
-  it("parses a well-formed Hermes body", () => {
+  it("parses a well-formed Hermes body, VAA from binary.data[0]", () => {
     const body = {
+      binary: { data: ["AQID"], encoding: "base64" },
       parsed: [
         {
           id: RECORDED.feedId,
           price: { price: "5413092896", conf: "2311583", expo: -8, publish_time: 1796486462 },
-          vaa: "AQID",
         },
       ],
     };
     assert.deepEqual(parseHermesPriceResponse(body), LIVE);
+  });
+
+  it("ignores a (nonexistent) parsed[0].vaa — the VAA never lived there", () => {
+    const body = {
+      binary: { data: ["AQID"], encoding: "base64" },
+      parsed: [
+        {
+          id: RECORDED.feedId,
+          price: { price: "5413092896", conf: "2311583", expo: -8, publish_time: 1796486462 },
+          vaa: "AAAA",
+        },
+      ],
+    };
+    assert.equal(parseHermesPriceResponse(body).vaa, "AQID");
   });
 
   it("throws on an empty parsed array", () => {
@@ -65,6 +79,11 @@ describe("parseHermesPriceResponse", () => {
       parsed: [{ price: { price: "5413092896", conf: "1", expo: -8, publish_time: 1796486462 } }],
     };
     assert.equal(parseHermesPriceResponse(body).vaa, "");
+    const withEmptyBinary = {
+      binary: { data: [], encoding: "base64" },
+      parsed: [{ price: { price: "5413092896", conf: "1", expo: -8, publish_time: 1796486462 } }],
+    };
+    assert.equal(parseHermesPriceResponse(withEmptyBinary).vaa, "");
   });
 });
 

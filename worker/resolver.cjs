@@ -33,6 +33,19 @@ const { Connection, Keypair, PublicKey } = require("@solana/web3.js");
 const { AnchorProvider, Wallet } = require("@anchor-lang/core");
 const { PmAmmClient } = require("@pm-amm/sdk");
 const { evaluateResolveGuard, formatDecisionLog } = require("./resolver-lib.cjs");
+const {
+  PDA_AUTHORITY,
+  isPdaAuthority,
+  freshMarketId,
+  createPdaMarket,
+  loadPdaProgram,
+  loadPythReceiver,
+  extractVaaFromHermes,
+  freshestPriceUpdate,
+  isInResolveWindow,
+  resolvePdaMarketWithVaa,
+  resolvePdaMarketWithPushAccount,
+} = require("./pda.cjs");
 
 const RPC = process.env.SOLANA_RPC_URL || "https://api.devnet.solana.com";
 const HERMES = process.env.PYTH_HERMES_URL || "https://hermes.pyth.network";
@@ -128,7 +141,11 @@ async function fetchPriceAtHermes(asset, publishTime) {
   if (!PYTH_API_KEY) {
     throw new Error("PYTH_API_KEY is not set (free at https://app.pyth.com/signup)");
   }
-  const path = `/v2/updates/price/${publishTime}?ids[]=${FEEDS[asset]}`;
+  // &encoding=base64 is REQUIRED: Hermes v2 carries the VAA only in
+  // binary.data[0] (parsed[0] has no vaa field — the old code read it
+  // there, so no proof ever recorded a VAA). The receiver SDK posts
+  // base64 VAAs, so base64 is the encoding on both sides.
+  const path = `/v2/updates/price/${publishTime}?ids[]=${FEEDS[asset]}&encoding=base64`;
   const res = await fetch(`${HERMES}${path}`, {
     headers: { Authorization: `Bearer ${PYTH_API_KEY}` },
   });
@@ -147,7 +164,9 @@ async function fetchPriceAtHermes(asset, publishTime) {
     rawPrice: u.price.price,
     expo,
     conf: Number(u.price.conf) * Math.pow(10, expo),
-    vaa: u.vaa,
+    // VAA lives in binary.data[0], never in parsed[0].vaa.
+    vaa: extractVaaFromHermes(body),
+    vaaEncoding: "base64",
     hermesUrl: `${HERMES}${path}`,
   };
 }
@@ -304,21 +323,40 @@ async function main() {
   await ensureFunds(conn, kp.publicKey);
 
   const all = await withRateLimitRetry(() => client.fetchAllMarkets(443), "fetchAllMarkets");
+  // Dual authority: builder-authority markets (legacy, incl. the 3 live
+  // ones expiring 7 Dec 19:52 WIB — NEVER moved to the PDA) AND
+  // PDA-authority markets (new 24h markets). Anything else is not ours.
   const ours = all.filter(({ account }) => {
     if (!parseMarketName(decodeName(account.name))) return false;
-    return account.authority.toBase58() === builder;
+    const auth = account.authority.toBase58();
+    return auth === builder || isPdaAuthority(auth);
   });
+
+  // Lazily loaded PDA clients (only when a PDA create/resolve is needed).
+  let pdaProgram = null;
+  let pythReceiver = null;
+  function getPdaProgram() {
+    if (!pdaProgram) pdaProgram = loadPdaProgram(conn, kp);
+    return pdaProgram;
+  }
+  function getPythReceiver() {
+    if (!pythReceiver) pythReceiver = loadPythReceiver(conn, kp);
+    return pythReceiver;
+  }
 
   // ---- ROLL ----
   const created = [];
   for (const asset of ASSETS) {
-    let spot;
+    let spotInfo;
     try {
-      spot = await fetchSpotPrice(conn, asset);
+      // Need the feed exponent too: the PDA program stores strike_price +
+      // strike_exponent on-chain, scaled from the live feed exponent.
+      spotInfo = await readOnChainPrice(conn, asset);
     } catch (e) {
       console.log(`skip ${asset}: spot fetch failed (${e.message})`);
       continue;
     }
+    const spot = spotInfo.price;
     const strike = roundStrike(asset, spot);
     for (const duration of DURATIONS) {
       const live = ours.some(
@@ -335,19 +373,51 @@ async function main() {
         console.log(`[dry-run] would create ${name}`);
         continue;
       }
+      // PDA AUTHORITY for 24h markets only. Each PDA create transfers
+      // 0.05 SOL into the authority PDA (program design, sunk per market),
+      // so the high-churn 15m/1h slots stay on the legacy builder path:
+      // 24h = 3 markets/day = 0.15 SOL/day (sustainable); 15m/1h on PDA
+      // would be ~360/day = ~18 SOL/day and drain the builder in a day.
+      const usePda = duration === 86400;
       try {
-        const { marketId, marketPda, signature } = await withRateLimitRetry(
-          () =>
-            client.send.createMarket({
-              name,
-              durationSecs: duration,
-              initialPriceBps: 5000,
-              depositUsdc: SEED_USDC,
-            }),
-          `createMarket ${name}`,
-        );
-        console.log(`created #${marketId} ${name} (${signature.slice(0, 12)}…)`);
-        created.push({ marketId, marketPda, signature, name, asset, strike, duration, endTs: end });
+        if (usePda) {
+          const marketId = await freshMarketId(conn);
+          const { marketPda, signature } = await withRateLimitRetry(
+            () =>
+              createPdaMarket({
+                conn,
+                payer: kp,
+                program: getPdaProgram(),
+                marketId,
+                endTs: end,
+                name,
+                initialPriceBps: 5000,
+                feedIdHex: FEEDS[asset],
+                strike,
+                strikeExponent: spotInfo.expo,
+              }),
+            `createPdaMarket ${name}`,
+          );
+          const seedSig = await withRateLimitRetry(
+            () => client.send.depositLiquidity(new PublicKey(marketPda), SEED_USDC),
+            `depositLiquidity #${marketId}`,
+          );
+          console.log(`created PDA #${marketId} ${name} (${signature.slice(0, 12)}…; seed ${seedSig.slice(0, 12)}…)`);
+          created.push({ marketId, marketPda, signature, name, asset, strike, duration, endTs: end, authority: "pda" });
+        } else {
+          const { marketId, marketPda, signature } = await withRateLimitRetry(
+            () =>
+              client.send.createMarket({
+                name,
+                durationSecs: duration,
+                initialPriceBps: 5000,
+                depositUsdc: SEED_USDC,
+              }),
+            `createMarket ${name}`,
+          );
+          console.log(`created #${marketId} ${name} (${signature.slice(0, 12)}…)`);
+          created.push({ marketId, marketPda, signature, name, asset, strike, duration, endTs: end, authority: "legacy" });
+        }
         await sleep(1500); // be gentle with the public RPC
       } catch (e) {
         console.log(`create failed ${name}: ${e.message}`);
@@ -372,6 +442,8 @@ async function main() {
     const name = decodeName(account.name);
     const parsed = parseMarketName(name);
     if (!parsed) continue;
+    const authority = account.authority.toBase58();
+    const isPda = isPdaAuthority(authority);
     try {
       const endTs = account.endTs.toNumber();
       const proof = await fetchPriceAt(conn, parsed.asset, endTs);
@@ -385,15 +457,98 @@ async function main() {
       }
       const side = proof.price > parsed.strike ? "yes" : "no";
       let signature = "dry-run";
+      let resolution = isPda ? "pda-vaa" : "legacy";
+      let resolveSignatures = undefined;
       if (!DRY_RUN) {
-        signature = await withRateLimitRetry(
-          () => client.send.resolveMarket(publicKey, side),
-          `resolveMarket #${marketId}`,
-        );
+        if (!isPda) {
+          // Legacy builder-authority market: unchanged path.
+          signature = await withRateLimitRetry(
+            () => client.send.resolveMarket(publicKey, side),
+            `resolveMarket #${marketId}`,
+          );
+        } else if (proof.source === "hermes" && proof.vaa) {
+          // PDA market, VAA path: post our own VAA and consume it with
+          // resolve_via_pda in the same batch. The PriceUpdateV2 account
+          // is kept as a permanent on-chain audit record.
+          if (!isInResolveWindow(proof.publishTime, endTs)) {
+            console.log(`skip PDA #${marketId} ${name}: hermes publish_time ${proof.publishTime} outside PDA window [${endTs}, ${endTs + 120}] (no resolve call)`);
+            continue;
+          }
+          const { signatures, priceUpdateAccount } = await withRateLimitRetry(
+            () =>
+              resolvePdaMarketWithVaa({
+                conn,
+                caller: kp,
+                program: getPdaProgram(),
+                pythReceiver: getPythReceiver(),
+                marketId,
+                feedIdHex: proof.feedId,
+                vaaBase64: proof.vaa,
+              }),
+            `resolvePdaMarketWithVaa #${marketId}`,
+          );
+          proof.account = priceUpdateAccount;
+          signature = signatures[signatures.length - 1];
+          resolveSignatures = signatures;
+        } else {
+          // PDA market, push fallback: consume an existing in-window
+          // PriceUpdateV2 posted by the sponsored push feed. Skip honestly
+          // when none exists in the [endTs, endTs+120s] window.
+          const { best } = await freshestPriceUpdate(conn, FEEDS[parsed.asset]);
+          if (!best || !isInResolveWindow(best.publishTime, endTs)) {
+            console.log(`skip PDA #${marketId} ${name}: no in-window on-chain price update (freshest publish_time ${best ? best.publishTime : "none"}; window [${endTs}, ${endTs + 120}]) (no resolve call)`);
+            continue;
+          }
+          const pushProof = {
+            source: "onchain-push",
+            asset: parsed.asset,
+            feedId: FEEDS[parsed.asset],
+            publishTime: best.publishTime,
+            price: Number(best.price) * Math.pow(10, best.exponent),
+            rawPrice: best.price,
+            expo: best.exponent,
+            conf: Number(best.conf) * Math.pow(10, best.exponent),
+            account: best.key,
+            slot: await conn.getSlot("confirmed"),
+          };
+          const pushDecision = evaluateResolveGuard(pushProof, endTs);
+          console.log(formatDecisionLog(marketId, pushDecision));
+          if (!pushDecision.ok) {
+            console.log(`skip PDA #${marketId} ${name}: ${pushDecision.reason} (no resolve call)`);
+            continue;
+          }
+          const { signature: pushSig } = await withRateLimitRetry(
+            () =>
+              resolvePdaMarketWithPushAccount({
+                conn,
+                caller: kp,
+                program: getPdaProgram(),
+                marketId,
+                priceUpdatePubkey: best.key,
+              }),
+            `resolvePdaMarketWithPushAccount #${marketId}`,
+          );
+          signature = pushSig;
+          resolution = "pda-push";
+          // The proof must record the price that actually resolved it.
+          proof.source = pushProof.source;
+          proof.publishTime = pushProof.publishTime;
+          proof.price = pushProof.price;
+          proof.rawPrice = pushProof.rawPrice;
+          proof.expo = pushProof.expo;
+          proof.conf = pushProof.conf;
+          proof.account = pushProof.account;
+          proof.slot = pushProof.slot;
+          delete proof.vaa;
+          delete proof.vaaEncoding;
+          delete proof.hermesUrl;
+        }
       }
       const doc = {
         marketId,
         marketPda: publicKey.toBase58(),
+        authority,
+        resolution,
         name,
         asset: parsed.asset,
         strike: parsed.strike,
@@ -401,6 +556,7 @@ async function main() {
         side,
         pyth: proof,
         resolveSignature: signature,
+        ...(resolveSignatures ? { resolveSignatures } : {}),
         resolvedAt: new Date().toISOString(),
         verify: verifyInstructions(proof),
       };
@@ -416,10 +572,15 @@ async function main() {
   // ---- REGISTRY ----
   const fresh = await withRateLimitRetry(() => client.fetchAllMarkets(443), "fetchAllMarkets (registry)");
   const rows = fresh
-    .filter(({ account }) => parseMarketName(decodeName(account.name)) && account.authority.toBase58() === builder)
+    .filter(({ account }) => {
+      if (!parseMarketName(decodeName(account.name))) return false;
+      const auth = account.authority.toBase58();
+      return auth === builder || isPdaAuthority(auth);
+    })
     .map(({ publicKey, account }) => ({
       marketId: account.marketId.toNumber(),
       marketPda: publicKey.toBase58(),
+      authority: account.authority.toBase58(),
       name: decodeName(account.name),
       startTs: account.startTs.toNumber(),
       endTs: account.endTs.toNumber(),

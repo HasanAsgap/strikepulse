@@ -10,6 +10,8 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   BUILDER_PUBKEY,
+  PDA_AUTHORITY,
+  isOursAuthority,
   splitMarkets,
   type ListedMarket,
 } from "../src/lib/markets";
@@ -52,6 +54,20 @@ describe("splitMarkets", () => {
     ]);
     assert.equal(legacy.length, 0);
     assert.equal(live.length, 1);
+  });
+
+  it("keeps a PDA-authority expired market out of legacy (it may still resolve via the PDA program)", () => {
+    const { legacy, live } = splitMarkets([
+      row({ marketId: 900001, expired: true, authority: PDA_AUTHORITY }),
+    ]);
+    assert.equal(legacy.length, 0);
+    assert.equal(live.length, 1);
+  });
+
+  it("isOursAuthority accepts builder and PDA, rejects the old authority", () => {
+    assert.equal(isOursAuthority(BUILDER_PUBKEY), true);
+    assert.equal(isOursAuthority(PDA_AUTHORITY), true);
+    assert.equal(isOursAuthority("27i9cz3iPFakoAgUTeMipe38kEzTz7HeST5LigbYWeZj"), false);
   });
 
   it("keeps live and resolved markets in their buckets", () => {

@@ -2,9 +2,9 @@
  * Live Hermes re-verification — pure helpers (no fetch here, so unit-testable).
  *
  * The /proof/[id] page records a price proof (price + publishTime, and a VAA
- * only when the resolver captured one — no proof recorded today carries a
- * VAA; Hermes has required a Pyth API key since 26 Aug 2026 and the
- * resolver's Hermes path is key-gated). The "Verify Live with Pyth Hermes"
+ * when the resolver captured one — proofs written since fix ronde 4 record
+ * the base64 VAA from Hermes binary.data[0]; older proofs carry none).
+ * The "Verify Live with Pyth Hermes"
  * button re-fetches the same update from hermes.pyth.network in the
  * browser and compares it field by field against the recorded proof.
  *
@@ -25,7 +25,7 @@ export interface RecordedProofPrice {
   publishTime: number;
   rawPrice: string;
   expo: number;
-  /** Base64 VAA, when the proof recorded one (none recorded today). */
+  /** Base64 VAA, when the proof recorded one (ronde 4+ proofs record it). */
   vaa?: string;
 }
 
@@ -39,7 +39,9 @@ export interface HermesLiveUpdate {
 
 /** Exact Hermes URL for the price update at `publishTime` (same shape as the proof's hermesUrl). */
 export function hermesPriceUrl(feedId: string, publishTime: number): string {
-  return `${HERMES_BASE_URL}/v2/updates/price/${publishTime}?ids[]=${feedId}`;
+  // &encoding=base64 is REQUIRED: Hermes v2 carries the VAA only in
+  // binary.data[0]; without it no VAA is returned at all.
+  return `${HERMES_BASE_URL}/v2/updates/price/${publishTime}?ids[]=${feedId}&encoding=base64`;
 }
 
 /**
@@ -54,7 +56,6 @@ export function parseHermesPriceResponse(body: unknown): HermesLiveUpdate {
   }
   const update = parsed[0] as {
     price?: { price?: unknown; expo?: unknown; publish_time?: unknown };
-    vaa?: unknown;
   };
   const price = update?.price;
   if (
@@ -65,11 +66,17 @@ export function parseHermesPriceResponse(body: unknown): HermesLiveUpdate {
   ) {
     throw new Error("Hermes response is missing price / expo / publish_time");
   }
+  // The VAA lives in binary.data[0] (base64 when &encoding=base64 is
+  // requested). It is NEVER in parsed[0].vaa — that field does not exist,
+  // and reading it there is why no proof ever carried a VAA before.
+  const binary = (body as { binary?: unknown } | null | undefined)?.binary;
+  const data = (binary as { data?: unknown } | null | undefined)?.data;
+  const vaa = Array.isArray(data) && typeof data[0] === "string" ? data[0] : "";
   return {
     rawPrice: price.price,
     expo: price.expo,
     publishTime: price.publish_time,
-    vaa: typeof update.vaa === "string" ? update.vaa : "",
+    vaa,
   };
 }
 

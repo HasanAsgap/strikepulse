@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { CLUSTER, MARKET_ASSETS, MARKET_DURATIONS } from "@/lib/config";
 import type { ListedMarket } from "@/lib/markets";
+import { splitMarkets } from "@/lib/markets";
 import MarketsList from "@/components/MarketsList";
 import BurnerBar from "@/components/BurnerBar";
 
@@ -44,11 +45,14 @@ async function loadMarketsServerSide(): Promise<{ markets: ListedMarket[]; error
 
 export default async function Home() {
   const { markets, error } = await loadMarketsServerSide();
-  const resolved = markets.filter((m) => m.resolved);
+  const { live, legacy, resolved } = splitMarkets(markets);
   const yes = resolved.filter((m) => m.winner === "yes").length;
   const no = resolved.filter((m) => m.winner === "no").length;
-  const live = markets.filter((m) => !m.resolved && !m.expired);
-  const expiredUnresolved = markets.filter((m) => !m.resolved && m.expired);
+  // Expired but still ours (builder or PDA authority) — the keeper may
+  // resolve them on its next run; they are NOT legacy.
+  const expiredUnresolved = markets.filter(
+    (m) => !m.resolved && m.expired && !legacy.includes(m),
+  );
   const latestResolved = [...resolved].sort((a, b) => b.endTs - a.endTs).slice(0, 5);
 
   return (
@@ -103,6 +107,12 @@ export default async function Home() {
                   <>
                     {" · "}
                     <span>{expiredUnresolved.length} expired, awaiting resolution</span>
+                  </>
+                )}
+                {legacy.length > 0 && (
+                  <>
+                    {" · "}
+                    <span className="text-zinc-400">{legacy.length} legacy (unresolvable)</span>
                   </>
                 )}
               </p>
