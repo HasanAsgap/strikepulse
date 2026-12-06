@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-06T21:53:31.146Z",
+  "updatedAt": "2026-12-06T22:32:25.881Z",
   "markets": [
     {
       "marketId": 279470079099302,
@@ -62,14 +62,44 @@
       "winningSide": 0
     },
     {
+      "marketId": 93957263083068,
+      "marketPda": "4P79EwDgT6R4LXTxasfKd2v712NDfFrUVBtT6F8oN9w2",
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW",
+      "name": "ETH > 1430.00 @ 2026-12-06T22:47:08Z",
+      "startTs": 1796596335,
+      "endTs": 1796597235,
+      "resolved": false,
+      "winningSide": 0
+    },
+    {
+      "marketId": 31190358781626,
+      "marketPda": "CzgDHg9uKaSug51yGbUvMtsbPYVU14Niv3fkaTNFaQXH",
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW",
+      "name": "BTC > 46000.00 @ 2026-12-06T22:47:08Z",
+      "startTs": 1796596332,
+      "endTs": 1796597232,
+      "resolved": false,
+      "winningSide": 0
+    },
+    {
+      "marketId": 224217980124952,
+      "marketPda": "EMNar2TJXPPfQhZKRjZ9JXmFqBNWwscxZ8qMy3cUFTxK",
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW",
+      "name": "SOL > 61.00 @ 2026-12-06T22:47:08Z",
+      "startTs": 1796596330,
+      "endTs": 1796597230,
+      "resolved": false,
+      "winningSide": 0
+    },
+    {
       "marketId": 202249195893815,
       "marketPda": "5BGNPVoQkwGLtDzLxLVNkudpvj65p9bXLBSnEZL5ojLc",
       "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW",
       "name": "ETH > 1440.00 @ 2026-12-06T22:07:58Z",
       "startTs": 1796593990,
       "endTs": 1796594890,
-      "resolved": false,
-      "winningSide": 0
+      "resolved": true,
+      "winningSide": 2
     },
     {
       "marketId": 246629942610677,
@@ -78,8 +108,8 @@
       "name": "BTC > 46600.00 @ 2026-12-06T22:07:58Z",
       "startTs": 1796593985,
       "endTs": 1796594885,
-      "resolved": false,
-      "winningSide": 0
+      "resolved": true,
+      "winningSide": 2
     },
     {
       "marketId": 128819185240640,
@@ -88,8 +118,8 @@
       "name": "SOL > 62.00 @ 2026-12-06T22:07:58Z",
       "startTs": 1796593980,
       "endTs": 1796594880,
-      "resolved": false,
-      "winningSide": 0
+      "resolved": true,
+      "winningSide": 2
     },
     {
       "marketId": 43453134698386,
