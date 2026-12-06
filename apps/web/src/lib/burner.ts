@@ -121,6 +121,33 @@ export async function fundBurner(connection: Connection, owner: PublicKey): Prom
   }
 }
 
+/**
+ * Ask the StrikePulse server relayer for starter devnet SOL (0.02 SOL) when
+ * the pm-AMM faucet is capped. SOL only — mUSDC still comes from the faucet.
+ * Never throws: any refusal comes back as `{ funded: false, reason }`.
+ */
+export async function fundFromRelayer(owner: PublicKey): Promise<FundResult> {
+  try {
+    const res = await fetch("/api/fund-burner", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ wallet: owner.toBase58() }),
+    });
+    const body = await res.json();
+    if (!res.ok) {
+      return {
+        funded: false,
+        reason: body.reason ?? body.error ?? `relayer ${res.status}`,
+        retryAfterSecs: body.retryAfterSecs,
+      };
+    }
+    return { funded: true, signature: body.signature, usdc: 0, sol: body.sol ?? 0.02 };
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    return { funded: false, reason: `relayer unreachable (${msg})` };
+  }
+}
+
 /** Below these, `ensureFunded` asks the faucet for a top-up. */
 export const LOW = { sol: 0.003, usdc: 10 };
 
@@ -129,7 +156,19 @@ export async function ensureFunded(connection: Connection, owner: PublicKey) {
   const before = await getBalances(connection, owner);
   if (before.sol >= LOW.sol && before.usdc >= LOW.usdc) return { balances: before, fund: null };
   const fund = await fundBurner(connection, owner);
-  return { balances: fund.funded ? await getBalances(connection, owner) : before, fund };
+  if (fund.funded) {
+    return { balances: await getBalances(connection, owner), fund };
+  }
+  // Faucet refused (e.g. daily cap). If SOL is the blocker, ask the server
+  // relayer for starter SOL — mUSDC still comes from the faucet.
+  if (before.sol < LOW.sol) {
+    const relay = await fundFromRelayer(owner);
+    return {
+      balances: relay.funded ? await getBalances(connection, owner) : before,
+      fund: relay,
+    };
+  }
+  return { balances: before, fund };
 }
 
 // ---- signing client -------------------------------------------------------
