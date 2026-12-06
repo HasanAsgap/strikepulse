@@ -1,0 +1,23 @@
+{
+  "marketId": 111865613169473,
+  "marketPda": "3J8XCnZ3kaeUnYsJN3JpquDtwfK8FeiGuxAN8VLN6Y2D",
+  "name": "BTC > 43200.00 @ 2026-12-05T15:19:45Z",
+  "asset": "BTC",
+  "strike": 43200,
+  "endTs": 1796483994,
+  "side": "no",
+  "pyth": {
+    "source": "hermes",
+    "asset": "BTC",
+    "feedId": "e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43",
+    "publishTime": 1796483994,
+    "price": 42781.14184446,
+    "rawPrice": "4278114184446",
+    "expo": -8,
+    "conf": 26.858155540000002,
+    "hermesUrl": "https://hermes.pyth.network/v2/updates/price/1796483994?ids[]=e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43"
+  },
+  "resolveSignature": "5sf7b4krJApdiiHu5FbKWHMwhREMGXpXSrYxAnfbL1ravHAeooZXxrMFhicbBbL8UadSdQAz8jvKp8M2j3G1WBQ6",
+  "resolvedAt": "2026-12-06T12:02:43.986Z",
+  "verify": "Verify: GET https://hermes.pyth.network/v2/updates/price/1796483994?ids[]=e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43 — the returned price at publish_time 1796483994 must match pyth.price, and the VAA must match pyth.vaa."
+}

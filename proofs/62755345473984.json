@@ -1,0 +1,23 @@
+{
+  "marketId": 62755345473984,
+  "marketPda": "HKGuQVyUSUnHihEJkR8USTLqqDJKFRofegDMw8aM8gEz",
+  "name": "SOL > 56.00 @ 2026-12-05T12:28:21Z",
+  "asset": "SOL",
+  "strike": 56,
+  "endTs": 1796473702,
+  "side": "no",
+  "pyth": {
+    "source": "hermes",
+    "asset": "SOL",
+    "feedId": "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+    "publishTime": 1796473702,
+    "price": 55.21104983,
+    "rawPrice": "5521104983",
+    "expo": -8,
+    "conf": 0.03130099,
+    "hermesUrl": "https://hermes.pyth.network/v2/updates/price/1796473702?ids[]=ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d"
+  },
+  "resolveSignature": "3mfQSgzXLhA6bVKYvFpje4B2GZzMGze8f9sBWoXQ92ozca2cimutg4q6LD6ofT7wb1TGNf5ugCrXvLqn13NsSWQN",
+  "resolvedAt": "2026-12-06T12:01:42.171Z",
+  "verify": "Verify: GET https://hermes.pyth.network/v2/updates/price/1796473702?ids[]=ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d — the returned price at publish_time 1796473702 must match pyth.price, and the VAA must match pyth.vaa."
+}
