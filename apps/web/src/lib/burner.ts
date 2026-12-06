@@ -166,9 +166,18 @@ export async function ensureFunded(connection: Connection, owner: PublicKey) {
     if (after.sol < LOW.sol) {
       const relay = await fundFromRelayer(owner);
       if (relay.funded) {
+        // Annotate explicitly: without it TS widens `funded: true` to
+        // `boolean` in the inferred return type, which breaks the
+        // discriminated union in providers.tsx (`res.reason`).
+        const combined: FundResult = {
+          funded: true,
+          signature: relay.signature,
+          usdc: fund.usdc,
+          sol: relay.sol,
+        };
         return {
           balances: await getBalances(connection, owner),
-          fund: { funded: true, signature: relay.signature, usdc: fund.usdc, sol: relay.sol },
+          fund: combined,
         };
       }
     }
