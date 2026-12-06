@@ -10,6 +10,7 @@
  * honestly instead of inventing one.
  */
 import { useEffect, useState } from "react";
+import HermesVerifyButton from "@/components/HermesVerifyButton";
 
 interface PythProof {
   source: "hermes" | "onchain-push";
@@ -149,6 +150,14 @@ export default function ProofPage({ params }: { params: { id: string } }) {
               <div><dt className="text-zinc-500">Slot read at</dt><dd className="font-mono">{p.slot}</dd></div>
             )}
           </dl>
+          <HermesVerifyButton
+            feedId={p.feedId}
+            publishTime={p.publishTime}
+            rawPrice={p.rawPrice}
+            expo={p.expo}
+            vaa={p.vaa}
+            hermesUrl={p.hermesUrl}
+          />
           {p.source === "onchain-push" && (
             <p className="mt-3 text-sm text-amber-300">
               Note: this proof uses the latest sponsored push update, not necessarily

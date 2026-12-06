@@ -23,10 +23,12 @@ function countdown(secs: number): string {
   return `${s}s left`;
 }
 
-export default function MarketsList() {
-  const [markets, setMarkets] = useState<ListedMarket[]>([]);
+export default function MarketsList({ initialMarkets }: { initialMarkets?: ListedMarket[] }) {
+  const [markets, setMarkets] = useState<ListedMarket[]>(initialMarkets ?? []);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  // When the server rendered a snapshot (SSR homepage), show it immediately
+  // and refresh it on the 15 s poll; otherwise show the loading state.
+  const [loading, setLoading] = useState(!initialMarkets);
 
   useEffect(() => {
     let alive = true;
