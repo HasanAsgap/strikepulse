@@ -52,7 +52,7 @@ describe("checkFundLimit", () => {
         (_, i) => [`W${i}`, "1.2.3.4", 1_000_000 + i * 1000] as [string, string, number],
       ),
     );
-    const d = checkFundLimit(prior, "W10", "1.2.3.4", 1_000_000 + 3_600_000);
+    const d = checkFundLimit(prior, "W10", "1.2.3.4", 1_000_000 + 600_000);
     assert.equal(d.allowed, false);
     assert.match(d.reason ?? "", /hour/);
   });
@@ -67,6 +67,6 @@ describe("checkFundLimit", () => {
     );
     const d = checkFundLimit(prior, "WX", "9.9.9.9", 1_000_000 + 3_600_000);
     assert.equal(d.allowed, false);
-    assert.match(d.reason ?? "", /daily cap/);
+    assert.match(d.reason ?? "", /daily relayer cap/);
   });
 });
