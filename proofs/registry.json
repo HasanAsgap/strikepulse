@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-06T20:24:43.059Z",
+  "updatedAt": "2026-12-06T20:31:40.963Z",
   "markets": [
     {
       "marketId": 279470079099302,
@@ -198,8 +198,8 @@
       "name": "SOL > 62.00 @ 2026-12-06T18:43:28Z",
       "startTs": 1796582010,
       "endTs": 1796582608,
-      "resolved": false,
-      "winningSide": 0
+      "resolved": true,
+      "winningSide": 2
     },
     {
       "marketId": 133979170113749,
@@ -208,8 +208,8 @@
       "name": "SOL > 62.00 @ 2026-12-06T18:30:08Z",
       "startTs": 1796581209,
       "endTs": 1796581808,
-      "resolved": false,
-      "winningSide": 0
+      "resolved": true,
+      "winningSide": 2
     },
     {
       "marketId": 234468262435246,
