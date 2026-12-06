@@ -1,0 +1,28 @@
+{
+  "marketId": 25338555363925,
+  "marketPda": "GXq8YMi5Pg3LfrgFNL2iAMePjaubM47JeqyCbqxJ4PSS",
+  "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
+  "resolution": "pda-push",
+  "name": "SOL > 62.00 @ 2026-12-06T20:14:42Z",
+  "asset": "SOL",
+  "strike": 62,
+  "endTs": 1796588082,
+  "side": "yes",
+  "pyth": {
+    "source": "onchain-push",
+    "asset": "SOL",
+    "feedId": "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+    "publishTime": 1796588118,
+    "price": 62.07332452,
+    "rawPrice": "6207332452",
+    "expo": -8,
+    "conf": 0.02480218,
+    "account": "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE"
+  },
+  "resolveSignature": "4gfownnBbVpxFJT8eRbCP9nEqePUDjPhDtoojBZAzr5D2HRC4QXA4mfosMyD3ihSeUwFdYCv8HFb9K8M3VEoF9tb",
+  "resolveSignatures": [
+    "4gfownnBbVpxFJT8eRbCP9nEqePUDjPhDtoojBZAzr5D2HRC4QXA4mfosMyD3ihSeUwFdYCv8HFb9K8M3VEoF9tb"
+  ],
+  "resolvedAt": "2026-12-06T20:15:36.070Z",
+  "verify": "Verify (on-chain push): read account 7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE via devnet RPC getAccountInfo — it must be a PriceUpdateV2 owned by the Pyth receiver rec5EKMGg6MxZYaMdyBfgwp4d5rB9T1VQH5pJv5LtFJ, holding feed ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d with publish_time 1796588118 and price 6207332452 * 10^-8. No VAA exists for this proof (resolved from the sponsored push feed, not Hermes)."
+}
