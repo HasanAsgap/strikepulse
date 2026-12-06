@@ -22,7 +22,7 @@ StrikePulse is a consumer-grade prediction-market product built on Solana for th
 - **Builder wallet `HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW`: 19.75 SOL** (verified live 6 Dec 21:13 WIB). 20 SOL was claimed from the devnet faucet on 6 Dec 19:50 WIB; 10 new markets have been created since (7 resolved, 3 live). Market creation is unblocked — one market costs ~0.027 SOL in rent.
 - **Pyth API key: INSTALLED.** The `PYTH_API_KEY` repo secret was added 6 Dec 18:50 WIB and verified present (`gh secret list`). The resolver now passes it as Bearer authorization to Hermes, so the historical-price path runs: Hermes returns the exact price at `endTs` (+ VAA), and the guard accepts `publishTime` in `[endTs, endTs+120s]`. That is how the 85-market run and the SOL > 62.00 retry resolved. The guard was NOT loosened: a stale or low-confidence price is still skipped, never resolved.
 - **RPC: Helius devnet RPC (API key `StrikePulse-devnet`, Free plan) is set on Vercel (Production + Preview) since 4 Dec 2026, and as the repo variable `SOLANA_RPC_URL` (set 6 Dec 17:57 WIB, verified).** The GitHub Actions resolver reads it, so it no longer relies on the public devnet RPC (a 429 was seen in the 6 Dec 08:51 UTC run). The worker retries 429/blockhash errors (bounded, 3x). The 1-month free Developer plan is NOT claimed (Telegram @bradyowen — optional); OrbitFlare is NOT claimed.
-- **Tests: 65/65 passing, re-verified from this checkout 6 Dec 2026** (6 worker + 59 web, 0 fail).
+- **Tests: 77/77 passing, re-verified from this checkout 6 Dec 2026** (6 worker + 71 web, 0 fail).
 - **Video: RECORDED + PUBLIC — https://youtu.be/RmyeatAI3wM (1:21, 6 Dec 2026).** What the video shows, in prose for text-only readers: the live homepage with the resolved-market list; market SOL > 57.00 resolved YES with its Audit proof link; the proof API for SOL showing Hermes price 58.79818822 with confidence 0.02123741; an on-chain receipt card built from real `getTransaction` data; the BTC proof API (price 43424.04279849); GitHub Actions run #73 Success in 5m 22s; a numbers card stating 93/96 resolved at recording time with 85 resolved in one run; and outro links to the demo, repo, and proof API. The video states the 3 unresolved markets explicitly — it does not claim 96/96. (Live numbers have since moved to 100/106.) A v2 video is in progress: a 90-second proof segment (market → click Proof → Pyth price → resolve tx on Solscan → claim) plus a no-wallet demo.
 
 ## Blockers — all cleared, 6 Dec 2026 evening
@@ -42,7 +42,7 @@ What is still honestly missing (see "Honest limits" below): on-chain PDA resolut
 | 3 | Every resolution uses the real Pyth Hermes price at expiry | `/api/proof/<id>` returns Hermes price + publish time + VAA; re-check at hermes.pyth.network | ✅ Verified (e.g. SOL 57.04095095, BTC 43424.04279849) |
 | 4 | Stale prices never resolve a market | Guard in `apps/web/src/lib/resolve-guard.ts` (Hermes [endTs, endTs+120s], conf ≤5%); skips are logged | ✅ Verified in code + logs |
 | 5 | Demo runs without a wallet | Burner wallet built in (1,000 mUSDC); homepage renders market list + proof links | ✅ Verified live |
-| 6 | 65/65 tests passing | `npm test` (6 worker + 59 web), CI on every push | ✅ Verified 6 Dec 2026 |
+| 6 | 77/77 tests passing | `npm test` (6 worker + 71 web), CI on every push | ✅ Verified 6 Dec 2026 |
 | 7 | Demo video is public | https://youtu.be/RmyeatAI3wM (1:21) | ✅ Verified live |
 | 8 | Devnet only, no mainnet funds at risk | Default cluster DEVNET; builder keypair is devnet-only | ✅ Verified in config |
 | 9 | 3 earliest markets permanently unresolved | Authority-only `resolve_market` + expired Hermes window; old keypair not found (searched 6 Dec) | ⚠️ Known limit, documented above |
@@ -68,7 +68,7 @@ What makes our resolution verifiable anyway:
 2. **Guard before every resolve** (`apps/web/src/lib/resolve-guard.ts`, mirrored in `worker/resolver-lib.cjs`): a market is resolved only if the Pyth price is fresh around `endTs` (Hermes: publish time within [endTs, endTs+120s]; on-chain push: within [endTs−900s, endTs+300s]) and the confidence interval is ≤5% of the price. A stale or low-confidence price is **skipped, never resolved** — the skip and its reason are logged. The proof always records which source was used, never silently substituting one for the other.
 3. **Upgrade path:** PDA authority (a program that only resolves from a Wormhole-verified Pyth PriceUpdateV2 inside the expiry window) is the documented next step; it was **not** built in this sprint because building and testing an Anchor program + Wormhole verification in under 24 hours was judged too risky to ship untested. The guarded keeper + public proof is what ships now.
 
-## Tests (65/65 passing, re-verified 6 Dec 2026: 6 worker + 59 web, 0 fail)
+## Tests (77/77 passing, re-verified 6 Dec 2026: 6 worker + 71 web, 0 fail)
 
 ```bash
 npm test   # worker guard tests (node:test) + web suite (tsx --test)
