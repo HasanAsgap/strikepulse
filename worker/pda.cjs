@@ -436,8 +436,16 @@ async function createPdaMarket({
   return { marketId, marketPda: pdas.market.toBase58(), signature: sig };
 }
 
-/** Build a resolve_via_pda instruction for one market + price-update account. */
-function buildResolveViaPdaIx(program, marketId, priceUpdatePubkey) {
+/**
+ * Build a resolve_via_pda instruction for one market + price-update account.
+ * ASYNC: Anchor 0.31 resolves accounts (PDAs) asynchronously, so
+ * `.instruction()` returns a Promise — awaiting it is mandatory. The
+ * synchronous call returns the Promise object itself (no programId/keys),
+ * which crashed the receiver SDK's transaction sizer with
+ * "Cannot read properties of undefined (reading 'toBase58')" — the exact
+ * failure the CI keeper run hit on both PDA-VAA resolves.
+ */
+async function buildResolveViaPdaIx(program, marketId, priceUpdatePubkey) {
   const pdas = deriveMarketPdas(marketId);
   return program.methods
     .resolveViaPda(new anchor.BN(marketId.toString()))
@@ -479,7 +487,7 @@ async function resolvePdaMarketWithVaa({
   const priceUpdateAccount = builder.getPriceUpdateAccount(feedIdKey);
   await builder.addPriceConsumerInstructions(async (getPriceUpdateAccount) => [
     {
-      instruction: buildResolveViaPdaIx(
+      instruction: await buildResolveViaPdaIx(
         program,
         marketId,
         getPriceUpdateAccount(feedIdKey),

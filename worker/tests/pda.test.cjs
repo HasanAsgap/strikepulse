@@ -279,6 +279,33 @@ describe("resolvePdaMarketWithVaa — feed-id key format (0x bug)", () => {
     assert.deepEqual(out.signatures, []);
   });
 });
+describe("buildResolveViaPdaIx — Anchor 0.31 async instruction", () => {
+  it("awaits .instruction() and returns a real TransactionInstruction (not a Promise)", async () => {
+    const { PublicKey } = require("@solana/web3.js");
+    const { buildResolveViaPdaIx, PDA_PROGRAM_ID } = require("../pda.cjs");
+    const fakeIx = {
+      programId: PDA_PROGRAM_ID,
+      keys: [{ pubkey: new PublicKey("HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW"), isSigner: true, isWritable: false }],
+      data: Buffer.from([1, 2, 3]),
+    };
+    const fakeProgram = {
+      provider: { wallet: { publicKey: new PublicKey("HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW") } },
+      methods: {
+        resolveViaPda: () => ({
+          accounts: () => ({ instruction: () => Promise.resolve(fakeIx) }),
+        }),
+      },
+    };
+    const out = await buildResolveViaPdaIx(fakeProgram, 900001, "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE");
+    // The CI keeper run failed exactly here: the un-awaited Promise has no
+    // programId/keys, and the receiver SDK's transaction sizer crashed with
+    // "Cannot read properties of undefined (reading 'toBase58')".
+    assert.equal(typeof out.programId.toBase58, "function");
+    assert.equal(out.programId.toBase58(), PDA_PROGRAM_ID.toBase58());
+    assert.equal(out.keys.length, 1);
+    assert.equal(out instanceof Promise, false);
+  });
+});
 describe("decodeMarketAccount / decodeMarketConfig", () => {
   it("decodes a synthetic pm-AMM market account", () => {
     const buf = Buffer.alloc(315);
