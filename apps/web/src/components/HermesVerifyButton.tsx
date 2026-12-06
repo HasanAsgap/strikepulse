@@ -13,7 +13,10 @@
  * MATCH. Without PYTH_API_KEY on the server the route answers 503.
  */
 import { useState } from "react";
-import { type HermesComparison } from "@/lib/verify-hermes";
+import {
+  buildVerifyUrl,
+  type HermesComparison,
+} from "@/lib/verify-hermes";
 
 interface Props {
   marketId: number;
@@ -22,6 +25,15 @@ interface Props {
   rawPrice: string;
   expo: number;
   vaa?: string;
+  /**
+   * Verdict the proof page already fetched server-side at render time
+   * (first paint). When present the verdict box renders immediately —
+   * a judge sees MATCH/PARTIAL without clicking. When absent (Hermes
+   * unreachable at render, or no API key) the button starts idle, exactly
+   * as before, and a click re-verifies live. An initial result is never
+   * faked: it is only ever the real route response.
+   */
+  initialResult?: HermesComparison | null;
 }
 
 type Status = "idle" | "checking" | "done" | "error";
@@ -32,28 +44,22 @@ const FIELD_LABELS: Record<string, string> = {
   vaa: "VAA",
 };
 
-export default function HermesVerifyButton({ marketId, feedId, publishTime, rawPrice, expo, vaa }: Props) {
-  const [status, setStatus] = useState<Status>("idle");
-  const [result, setResult] = useState<HermesComparison | null>(null);
+export default function HermesVerifyButton({ marketId, feedId, publishTime, rawPrice, expo, vaa, initialResult }: Props) {
+  const [status, setStatus] = useState<Status>(initialResult ? "done" : "idle");
+  const [result, setResult] = useState<HermesComparison | null>(initialResult ?? null);
   const [error, setError] = useState<string | null>(null);
 
   const verify = async () => {
     setStatus("checking");
     setResult(null);
     setError(null);
-    const params = new URLSearchParams({
-      feedId,
-      publishTime: String(publishTime),
-      rawPrice,
-      expo: String(expo),
-    });
-    if (vaa) params.set("vaa", vaa);
+    const url = buildVerifyUrl("", marketId, { feedId, publishTime, rawPrice, expo, vaa });
     try {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 15000);
       let res: Response;
       try {
-        res = await fetch(`/api/proof/${marketId}/verify?${params.toString()}`, {
+        res = await fetch(url, {
           signal: controller.signal,
         });
       } finally {
@@ -96,11 +102,16 @@ export default function HermesVerifyButton({ marketId, feedId, publishTime, rawP
         disabled={status === "checking"}
         className="rounded-full bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
       >
-        {status === "checking" ? "Verifying with Hermes…" : "Verify Live with Pyth Hermes"}
+        {status === "checking"
+          ? "Verifying with Hermes…"
+          : status === "done" && result
+            ? "Re-verify Live with Pyth Hermes"
+            : "Verify Live with Pyth Hermes"}
       </button>
       <p className="mt-2 text-xs text-zinc-500">
-        Asks the server to re-fetch this exact price update from Pyth Hermes (server-side, with
-        the Pyth API key) and compare price, publish time and VAA against the recorded proof.
+        {status === "done" && result && initialResult
+          ? "This verdict was verified server-side when the page loaded — click to re-verify live against Pyth Hermes right now."
+          : "Asks the server to re-fetch this exact price update from Pyth Hermes (server-side, with the Pyth API key) and compare price, publish time and VAA against the recorded proof."}
       </p>
 
       {status === "error" && error && (

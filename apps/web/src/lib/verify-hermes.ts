@@ -139,3 +139,27 @@ export function compareHermesUpdate(
       : "match";
   return { verdict, fields };
 }
+
+/**
+ * Build the same-origin URL for GET /api/proof/<marketId>/verify carrying
+ * the recorded proof values — the exact URL the proof page fetches
+ * server-side (first paint) and the button fetches in the browser
+ * (re-verify). Pure helper so the param shape is unit-tested in one place:
+ * the VAA param is sent only when the proof recorded one; without it the
+ * route can at best answer PARTIAL, which is the honest verdict for a
+ * pre-ronde-4 proof.
+ */
+export function buildVerifyUrl(
+  base: string,
+  marketId: number,
+  recorded: RecordedProofPrice,
+): string {
+  const params = new URLSearchParams({
+    feedId: recorded.feedId,
+    publishTime: String(recorded.publishTime),
+    rawPrice: recorded.rawPrice,
+    expo: String(recorded.expo),
+  });
+  if (recorded.vaa) params.set("vaa", recorded.vaa);
+  return `${base}/api/proof/${marketId}/verify?${params.toString()}`;
+}

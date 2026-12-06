@@ -6,6 +6,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  buildVerifyUrl,
   compareHermesUpdate,
   hermesPriceUrl,
   parseHermesPriceResponse,
@@ -125,5 +126,32 @@ describe("compareHermesUpdate", () => {
 
   it("renders price as raw × 10^expo", () => {
     assert.equal(priceDisplay("5413092896", -8), "5413092896 × 10^-8");
+  });
+});
+
+describe("buildVerifyUrl (ronde 4.1 — first-paint verify)", () => {
+  it("builds the same-origin verify URL with all recorded params, VAA included when recorded", () => {
+    const url = buildVerifyUrl("https://strikepulse.vercel.app", 133979170113749, {
+      ...RECORDED,
+      vaa: "AQID",
+    });
+    const u = new URL(url);
+    assert.equal(u.origin + u.pathname, "https://strikepulse.vercel.app/api/proof/133979170113749/verify");
+    assert.equal(u.searchParams.get("feedId"), RECORDED.feedId);
+    assert.equal(u.searchParams.get("publishTime"), String(RECORDED.publishTime));
+    assert.equal(u.searchParams.get("rawPrice"), RECORDED.rawPrice);
+    assert.equal(u.searchParams.get("expo"), String(RECORDED.expo));
+    assert.equal(u.searchParams.get("vaa"), "AQID");
+  });
+
+  it("omits the vaa param when the proof recorded none (route then answers PARTIAL, honestly)", () => {
+    const url = buildVerifyUrl("https://strikepulse.vercel.app", 234468262435246, RECORDED);
+    const u = new URL(url);
+    assert.equal(u.searchParams.has("vaa"), false);
+  });
+
+  it("keeps a relative base relative, for the browser re-verify fetch", () => {
+    const url = buildVerifyUrl("", 133979170113749, { ...RECORDED, vaa: "AQID" });
+    assert.ok(url.startsWith("/api/proof/133979170113749/verify?"));
   });
 });

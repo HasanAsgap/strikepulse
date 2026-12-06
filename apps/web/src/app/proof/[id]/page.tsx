@@ -1,5 +1,10 @@
 import { headers } from "next/headers";
 import HermesVerifyButton from "@/components/HermesVerifyButton";
+import {
+  buildVerifyUrl,
+  type HermesComparison,
+  type RecordedProofPrice,
+} from "@/lib/verify-hermes";
 
 /**
  * Proof page — the public, human-readable Pyth audit proof for one market.
@@ -9,6 +14,14 @@ import HermesVerifyButton from "@/components/HermesVerifyButton";
  * reader — or a judge — sees the proof without running JavaScript and
  * without a "Loading proof…" flash. The Hermes live-verify button stays a
  * client component (it fetches Hermes in the browser).
+ *
+ * Ronde 4.1: the page ALSO runs the live Hermes verification server-side
+ * at render time (same /api/proof/<id>/verify route, same API key) and
+ * hands the verdict to the button as its initial result — so MATCH /
+ * PARTIAL is visible on first paint, no click needed. If that server-side
+ * check fails for any reason (Hermes down, no API key, timeout) the page
+ * still renders the proof and the button starts idle, exactly as before:
+ * a failed check is never rendered as a verdict.
  *
  * Shows the price, the sponsored push feed account + slot (on-chain proof)
  * or the Hermes VAA (ronde 4+ proofs record the base64 VAA), the resolve
@@ -60,15 +73,20 @@ function short(s: string, n = 24): string {
   return s.length > n * 2 ? `${s.slice(0, n)}…${s.slice(-n)}` : s;
 }
 
+function siteBase(): string {
+  const host = headers().get("host");
+  const site = process.env.NEXT_PUBLIC_SITE_URL;
+  return (
+    site ??
+    (host
+      ? `${host.includes("localhost") || host.includes("127.0.0.1") ? "http" : "https"}://${host}`
+      : "https://strikepulse.vercel.app")
+  );
+}
+
 async function loadProofServerSide(id: number): Promise<{ proof: ProofDoc | null; error: string | null }> {
   try {
-    const host = headers().get("host");
-    const site = process.env.NEXT_PUBLIC_SITE_URL;
-    const base =
-      site ??
-      (host
-        ? `${host.includes("localhost") || host.includes("127.0.0.1") ? "http" : "https"}://${host}`
-        : "https://strikepulse.vercel.app");
+    const base = siteBase();
     const res = await fetch(`${base}/api/proof/${id}`, {
       cache: "no-store",
       signal: AbortSignal.timeout(15000),
@@ -78,6 +96,46 @@ async function loadProofServerSide(id: number): Promise<{ proof: ProofDoc | null
     return { proof: (await res.json()) as ProofDoc, error: null };
   } catch (e) {
     return { proof: null, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+/**
+ * Server-side live Hermes verification at render time (ronde 4.1). Calls
+ * the same /api/proof/<id>/verify route the button uses, so the verdict
+ * logic and honesty rules are identical — this only moves the first check
+ * to first paint. Returns null on ANY failure (route error, timeout,
+ * malformed body): the caller then renders the button idle, never a
+ * verdict that was not actually verified.
+ */
+async function loadVerifyServerSide(
+  base: string,
+  id: number,
+  p: PythProof,
+): Promise<HermesComparison | null> {
+  try {
+    const recorded: RecordedProofPrice = {
+      feedId: p.feedId,
+      publishTime: p.publishTime,
+      rawPrice: p.rawPrice,
+      expo: p.expo,
+      vaa: p.vaa,
+    };
+    const res = await fetch(buildVerifyUrl(base, id, recorded), {
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) return null;
+    const body = (await res.json()) as HermesComparison;
+    if (
+      !body ||
+      typeof body.verdict !== "string" ||
+      !Array.isArray(body.fields)
+    ) {
+      return null;
+    }
+    return body;
+  } catch {
+    return null;
   }
 }
 
@@ -109,6 +167,9 @@ export default async function ProofPage({ params }: { params: { id: string } }) 
   }
 
   const p = proof.pyth;
+  // First-paint verdict (ronde 4.1): verify server-side now; a null result
+  // only means "could not verify at render" — the button stays clickable.
+  const initialVerify = await loadVerifyServerSide(siteBase(), proof.marketId, p);
   const resolutionLabel =
     proof.resolution === "pda-vaa"
       ? "PDA program — VAA posted + consumed on-chain"
@@ -179,6 +240,7 @@ export default async function ProofPage({ params }: { params: { id: string } }) 
             rawPrice={p.rawPrice}
             expo={p.expo}
             vaa={p.vaa}
+            initialResult={initialVerify}
           />
           {p.source === "onchain-push" && (
             <p className="mt-3 text-sm text-amber-300">
