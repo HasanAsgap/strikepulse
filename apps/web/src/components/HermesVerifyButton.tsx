@@ -1,30 +1,27 @@
 "use client";
 
 /**
- * "Verify Live with Pyth Hermes" — re-fetches the recorded price update from
- * hermes.pyth.network in the browser and compares it field by field against
- * the proof (price + publishTime + VAA) via lib/verify-hermes.
+ * "Verify Live with Pyth Hermes" — asks the server route
+ * /api/proof/<id>/verify to re-fetch the recorded price update from Pyth
+ * Hermes and compare it field by field against the proof (price +
+ * publishTime + VAA).
  *
- * Honesty: a failed fetch (Hermes answers 401 without a Pyth API key, which
- * it has required since 26 Aug 2026; network error; malformed body) is shown
- * as an ERROR with the status/message as-is — never as a MATCH. A proof
- * whose VAA was never recorded can at best be PARTIAL, never MATCH.
+ * The route fetches Hermes server-side with the Pyth API key (required since
+ * 26 Aug 2026) — a direct browser fetch answers 401 in production. Honesty:
+ * a failed check is shown as an ERROR with the message as-is — never as a
+ * MATCH. A proof whose VAA was never recorded can at best be PARTIAL, never
+ * MATCH. Without PYTH_API_KEY on the server the route answers 503.
  */
 import { useState } from "react";
-import {
-  compareHermesUpdate,
-  hermesPriceUrl,
-  parseHermesPriceResponse,
-  type HermesComparison,
-} from "@/lib/verify-hermes";
+import { type HermesComparison } from "@/lib/verify-hermes";
 
 interface Props {
+  marketId: number;
   feedId: string;
   publishTime: number;
   rawPrice: string;
   expo: number;
   vaa?: string;
-  hermesUrl?: string;
 }
 
 type Status = "idle" | "checking" | "done" | "error";
@@ -35,7 +32,7 @@ const FIELD_LABELS: Record<string, string> = {
   vaa: "VAA",
 };
 
-export default function HermesVerifyButton({ feedId, publishTime, rawPrice, expo, vaa, hermesUrl }: Props) {
+export default function HermesVerifyButton({ marketId, feedId, publishTime, rawPrice, expo, vaa }: Props) {
   const [status, setStatus] = useState<Status>("idle");
   const [result, setResult] = useState<HermesComparison | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -44,26 +41,40 @@ export default function HermesVerifyButton({ feedId, publishTime, rawPrice, expo
     setStatus("checking");
     setResult(null);
     setError(null);
-    const url = hermesUrl ?? hermesPriceUrl(feedId, publishTime);
+    const params = new URLSearchParams({
+      feedId,
+      publishTime: String(publishTime),
+      rawPrice,
+      expo: String(expo),
+    });
+    if (vaa) params.set("vaa", vaa);
     try {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 15000);
       let res: Response;
       try {
-        res = await fetch(url, { signal: controller.signal });
+        res = await fetch(`/api/proof/${marketId}/verify?${params.toString()}`, {
+          signal: controller.signal,
+        });
       } finally {
         clearTimeout(timeout);
       }
+      const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const body = (await res.text()).slice(0, 200);
-        const hint =
-          res.status === 401
-            ? " Pyth Hermes has required an API key since 26 Aug 2026 — this browser request carries none, so live verification is blocked until a key is supplied."
-            : "";
-        throw new Error(`Hermes returned HTTP ${res.status}${body ? `: ${body}` : ""}.${hint}`);
+        throw new Error(
+          (body as { error?: string }).error ??
+            `verification request failed: ${res.status}`,
+        );
       }
-      const live = parseHermesPriceResponse(await res.json());
-      setResult(compareHermesUpdate({ feedId, publishTime, rawPrice, expo, vaa }, live));
+      const comparison = body as HermesComparison;
+      if (
+        !comparison ||
+        typeof comparison.verdict !== "string" ||
+        !Array.isArray(comparison.fields)
+      ) {
+        throw new Error("verification response was malformed");
+      }
+      setResult(comparison);
       setStatus("done");
     } catch (e) {
       setError(
@@ -88,8 +99,8 @@ export default function HermesVerifyButton({ feedId, publishTime, rawPrice, expo
         {status === "checking" ? "Verifying with Hermes…" : "Verify Live with Pyth Hermes"}
       </button>
       <p className="mt-2 text-xs text-zinc-500">
-        Re-fetches this exact price update from hermes.pyth.network in your browser and compares
-        price, publish time and VAA against the recorded proof.
+        Asks the server to re-fetch this exact price update from Pyth Hermes (server-side, with
+        the Pyth API key) and compare price, publish time and VAA against the recorded proof.
       </p>
 
       {status === "error" && error && (
