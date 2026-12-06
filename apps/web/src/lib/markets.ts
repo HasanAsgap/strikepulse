@@ -125,6 +125,44 @@ export function isStrikePulseMarket(account: MarketAccount, builderPubkey?: stri
   return true;
 }
 
+/**
+ * The current builder authority (public — also in the README). Markets whose
+ * authority is a different keypair were created under a previous builder
+ * keypair; resolve_market is authority-only, so the keeper can never resolve
+ * them — their Hermes price window has also expired. Those are the Legacy
+ * markets, not live ones.
+ */
+export const BUILDER_PUBKEY =
+  process.env.NEXT_PUBLIC_BUILDER_PUBKEY ?? "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW";
+
+/**
+ * Split a market list into live, legacy (permanently unresolvable) and
+ * resolved. A market is legacy only when it is expired AND its authority is
+ * not the current builder — a builder-authority market that merely expired
+ * may still resolve on the next keeper run and must NOT be labelled legacy.
+ */
+export function splitMarkets(markets: ListedMarket[]): {
+  live: ListedMarket[];
+  legacy: ListedMarket[];
+  resolved: ListedMarket[];
+} {
+  const live: ListedMarket[] = [];
+  const legacy: ListedMarket[] = [];
+  const resolved: ListedMarket[] = [];
+  for (const m of markets) {
+    if (m.resolved) {
+      resolved.push(m);
+      continue;
+    }
+    if (m.expired && m.authority !== BUILDER_PUBKEY) {
+      legacy.push(m);
+      continue;
+    }
+    live.push(m);
+  }
+  return { live, legacy, resolved };
+}
+
 export function durationLabel(secs: number): string {
   if (secs === 900) return "15m";
   if (secs === 3600) return "1h";
