@@ -1,5 +1,7 @@
 import { headers } from "next/headers";
 import HermesVerifyButton from "@/components/HermesVerifyButton";
+import ProofVerdictBanner from "@/components/ProofVerdictBanner";
+import { shouldVerifyAtSsr, verifyProofServerSide, type SsrVerifyResult } from "@/lib/ssr-verify";
 
 /**
  * Proof page — the public, human-readable Pyth audit proof for one market.
@@ -60,15 +62,21 @@ function short(s: string, n = 24): string {
   return s.length > n * 2 ? `${s.slice(0, n)}…${s.slice(-n)}` : s;
 }
 
+/** Base URL for server-side self-fetches (same-origin API routes). */
+function serverBase(): string {
+  const host = headers().get("host");
+  const site = process.env.NEXT_PUBLIC_SITE_URL;
+  return (
+    site ??
+    (host
+      ? `${host.includes("localhost") || host.includes("127.0.0.1") ? "http" : "https"}://${host}`
+      : "https://strikepulse.vercel.app")
+  );
+}
+
 async function loadProofServerSide(id: number): Promise<{ proof: ProofDoc | null; error: string | null }> {
   try {
-    const host = headers().get("host");
-    const site = process.env.NEXT_PUBLIC_SITE_URL;
-    const base =
-      site ??
-      (host
-        ? `${host.includes("localhost") || host.includes("127.0.0.1") ? "http" : "https"}://${host}`
-        : "https://strikepulse.vercel.app");
+    const base = serverBase();
     const res = await fetch(`${base}/api/proof/${id}`, {
       cache: "no-store",
       signal: AbortSignal.timeout(15000),
@@ -109,6 +117,22 @@ export default async function ProofPage({ params }: { params: { id: string } }) 
   }
 
   const p = proof.pyth;
+  // Ronde 5 P2 — first-paint verdict: run the same live Hermes check the
+  // button does, but server-side during SSR (8 s budget), so the verdict
+  // banner is already in the initial HTML. Push-based proofs are excluded
+  // (their price can lag Hermes per-second updates — an exact-timestamp
+  // check could produce an unfair MISMATCH); they get an honest banner
+  // instead. A failed live check renders a neutral "unavailable" banner,
+  // never a fake verdict.
+  const ssrVerify: SsrVerifyResult | null = shouldVerifyAtSsr(p.source)
+    ? await verifyProofServerSide(serverBase(), proof.marketId, {
+        feedId: p.feedId,
+        publishTime: p.publishTime,
+        rawPrice: p.rawPrice,
+        expo: p.expo,
+        vaa: p.vaa,
+      })
+    : null;
   const resolutionLabel =
     proof.resolution === "pda-vaa"
       ? "PDA program — VAA posted + consumed on-chain"
@@ -121,6 +145,20 @@ export default async function ProofPage({ params }: { params: { id: string } }) 
         <a href="/" className="text-sm text-zinc-400 underline">← All markets</a>
         <h1 className="mt-4 text-3xl font-bold">Proof — market #{proof.marketId}</h1>
         <p className="mt-1 text-zinc-400">{proof.name}</p>
+
+        {p.source === "onchain-push" ? (
+          <ProofVerdictBanner mode="push" />
+        ) : (
+          ssrVerify && (
+            <ProofVerdictBanner
+              mode="verify"
+              result={ssrVerify}
+              priceLabel={`$${p.price} ${proof.asset}`}
+              vaa={p.vaa}
+              resolveSignature={proof.resolveSignature}
+            />
+          )
+        )}
 
         <section className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
           <h2 className="text-lg font-semibold">Outcome</h2>
