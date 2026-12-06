@@ -7,7 +7,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { ListedMarket } from "@/lib/markets";
-import { durationLabel } from "@/lib/markets";
+import { durationLabel, splitMarkets } from "@/lib/markets";
 
 function fmtPct(p: number): string {
   return `${(p * 100).toFixed(1)}%`;
@@ -68,8 +68,7 @@ export default function MarketsList({ initialMarkets }: { initialMarkets?: Liste
     );
   }
 
-  const live = markets.filter((m) => !m.resolved);
-  const resolved = markets.filter((m) => m.resolved);
+  const { live, legacy, resolved } = splitMarkets(markets);
 
   return (
     <div className="mt-4 space-y-3">
@@ -92,6 +91,31 @@ export default function MarketsList({ initialMarkets }: { initialMarkets?: Liste
           </div>
         </Link>
       ))}
+      {/* LEGACY — permanently unresolvable, disclosed, not hidden */}
+      {legacy.length > 0 && (
+        <details className="rounded-2xl border border-zinc-800 bg-zinc-900 px-5 py-4">
+          <summary className="cursor-pointer text-sm font-semibold">
+            Legacy / Unresolvable — disclosed ({legacy.length})
+          </summary>
+          <p className="mt-2 text-xs text-zinc-500">
+            These markets expired unresolved and were created under a previous
+            builder keypair. resolve_market is authority-only, so only that
+            keypair could resolve them — and their Hermes price window has
+            expired. They are shown here for honesty, not hidden.
+          </p>
+          <ul className="mt-3 space-y-2 text-sm text-zinc-400">
+            {legacy.map((m) => (
+              <li key={m.marketPda}>
+                <Link href={`/market/${m.marketId}`} className="underline">
+                  {m.asset} &gt; {m.strike.toFixed(2)}
+                </Link>{" "}
+                — expired {new Date(m.endTs * 1000).toLocaleString()} · cannot resolve
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
       {resolved.length > 0 && (
         <details className="rounded-2xl border border-zinc-800 bg-zinc-900 px-5 py-4">
           <summary className="cursor-pointer text-sm font-semibold">
