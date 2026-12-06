@@ -14,12 +14,19 @@ StrikePulse is a consumer-grade prediction-market product built on Solana for th
   serves the same build but sits behind Vercel Authentication for anonymous
   visitors, so always link the production domain)
 
-## Live status (honest, 4 Dec 2026)
+## Live status (honest, 6 Dec 2026 ~16:30 WIB)
 
-- **Demo:** live on Vercel (https://strikepulse.vercel.app — production domain, public), verified rendering 3 Dec 15:46 WIB — devnet, SOL/BTC/ETH, durations 15m/1h/24h, burner funded 1,000 mUSDC + 0 SOL. Re-verified 4 Dec 2026: HTTP 200 + app HTML (the deployment-specific URL is auth-gated for anonymous visitors — do not link it).
-- **On-chain traction: 0 markets, 0 trades, 0 proofs so far.** `proofs/registry.json` is empty. The demo shows "No live markets yet" — that is expected until the first end-to-end run, which is **blocked on devnet SOL (builder wallet: 0 SOL)**. No market, trade, or proof is claimed until it exists on-chain with a Solscan link. **No wash trading, ever.**
-- **RPC: Helius devnet RPC (API key `StrikePulse-devnet`, Free plan — 1M credits/month, 10 req/s), set on Vercel (Production + Preview) 4 Dec 2026.** The 1-month free Developer plan is NOT claimed (claim via Telegram @bradyowen — optional); OrbitFlare is NOT claimed. Public devnet RPC (`https://api.devnet.solana.com`) is only the fallback.
-- **Tests:** automated suite + CI (see "Tests" below). **Video: not recorded yet** — pitch (≤3 min) and technical (≤5 min) scripts are ready; recording starts once the first live market resolves (needs SOL).
+- **Demo:** live on Vercel (https://strikepulse.vercel.app — production domain, public), re-verified 6 Dec 16:22 WIB: HTTP 200, `/api/markets` returns 96 markets, `/api/proof/22914418781794` returns the E2E proof (HTTP 200). Devnet, SOL/BTC/ETH, durations 15m/1h/24h, burner funded 1,000 mUSDC.
+- **On-chain traction (verified 6 Dec): E2E PASSED 5 Dec 11:38 WIB** — market #22914418781794 "SOL > 57.00", 5 tx devnet (create, swap YES, swap NO, resolve @ Pyth 57.04095095, claimWinnings), all `err: null`, proof `proofs/e2e-22914418781794.json`. **7 markets resolved** of 96 in `/api/markets`. **85 markets expired-unresolved** — they can no longer resolve from the on-chain push feed (`push-price-too-stale`: the sponsored push price is >15 min older than `endTs`), because no Pyth API key is set, so the Hermes historical-price path never runs (Hermes returns 401 without a key). This is the #1 blocker — see "Blockers" below. **0 organic users / 0 organic trades** — the only trades are the E2E run. **No wash trading, ever.**
+- **Builder wallet `HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW`: 0.0258 SOL · 219.23 mUSDC** (6 Dec). Market creation is BLOCKED: a fresh `initializeMarket` simulation fails with `Transfer: insufficient lamports 10603350, need 11892625` — creating one market costs ~0.027 SOL in rent (mostly the two Metaplex metadata accounts), so the builder is ~0.0013 SOL short for a single market. The GitHub Actions resolver (run 47629959398, 6 Dec 08:52 UTC) created 0 and resolved 0.
+- **RPC: Helius devnet RPC (API key `StrikePulse-devnet`, Free plan) is set on Vercel (Production + Preview) since 4 Dec 2026.** The GitHub Actions resolver still hits the public devnet RPC (`https://api.devnet.solana.com`) — a 429 was seen in the 6 Dec 08:51 UTC run — so the Helius key should also be set as the repo's `SOLANA_RPC_URL` variable. The 1-month free Developer plan is NOT claimed (Telegram @bradyowen — optional); OrbitFlare is NOT claimed.
+- **Tests: 65/65 passing, re-verified from this checkout 6 Dec 2026** (6 worker + 59 web, 0 fail). **Video: not recorded yet** — pitch (≤3 min) and technical (≤5 min) scripts are ready in `~/workspace/goals/solana-perps-hackathon/hidden_files/VIDEO-SCRIPTS.md`; recording is scheduled 7 Dec 09:00 WIB, after the two blockers below are cleared if possible.
+
+## Blockers (6 Dec 2026 — what stands between this entry and a 95+ score)
+
+1. **Devnet SOL: builder is 0.0013 SOL short of creating ONE market.** Need ≥0.03 SOL for one market, ~0.06 SOL for two. Free, agent-usable route: Proof-of-Work faucet (`cargo install devnet-pow`, then `devnet-pow mine -d 3 --reward 0.02 --no-infer -t 5000000000` with the builder keypair in the Solana CLI config — the route faucet.solana.com itself recommends for agents). Last resort (human, 2 min): claim 0.5–5 SOL at faucet.solana.com for `HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW` (GitHub sign-in raises the limit). Public RPC `requestAirdrop` is closed (410 Gone) and the pm-AMM faucet's SOL reserve is empty — both verified, do not retry.
+2. **No Pyth API key → 85 markets permanently unresolvable from the push feed.** Fix (free, no money): sign up at app.pyth.com, add the key as the repo secret `PYTH_API_KEY`, and add `PYTH_API_KEY: ${{ secrets.PYTH_API_KEY }}` to the env of the `Roll + resolve` step in `.github/workflows/resolver.yml`. Hermes then returns the exact price at `endTs` (+ VAA), and the existing guard accepts `publishTime` in `[endTs, endTs+120s]` — the 85 stale markets become resolvable. Do NOT loosen the guard instead: resolving on a wrong price cannot be undone.
+3. **Video (pitch ≤3 min + technical ≤5 min) not recorded yet.** Scripts are ready; record 7 Dec after blockers 1–2 clear, showing a fresh live market create → trade → Pyth resolve → claim in one visit.
 
 ## Trust model (honest — how resolution can and cannot be trusted)
 
@@ -31,7 +38,7 @@ What makes our resolution verifiable anyway:
 2. **Guard before every resolve** (`apps/web/src/lib/resolve-guard.ts`, mirrored in `worker/resolver-lib.cjs`): a market is resolved only if the Pyth price is fresh around `endTs` (Hermes: publish time within [endTs, endTs+120s]; on-chain push: within [endTs−900s, endTs+300s]) and the confidence interval is ≤5% of the price. A stale or low-confidence price is **skipped, never resolved** — the skip and its reason are logged. The proof always records which source was used, never silently substituting one for the other.
 3. **Upgrade path:** PDA authority (a program that only resolves from a Wormhole-verified Pyth PriceUpdateV2 inside the expiry window) is the documented next step; it was **not** built in this sprint because it needs on-chain testing with SOL we do not have yet. Building it untested would be less trustworthy than the guarded keeper + public proof we ship now.
 
-## Tests (65/65 passing, run 4 Dec 2026 from a clean checkout)
+## Tests (65/65 passing, re-verified 6 Dec 2026: 6 worker + 59 web, 0 fail)
 
 ```bash
 npm test   # worker guard tests (node:test) + web suite (tsx --test)
