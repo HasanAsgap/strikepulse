@@ -46,14 +46,9 @@ async function loadMarketsServerSide(): Promise<{ markets: ListedMarket[]; error
 
 export default async function Home() {
   const { markets, error } = await loadMarketsServerSide();
-  const { live, legacy, resolved } = splitMarkets(markets);
+  const { live, awaiting, legacy, resolved } = splitMarkets(markets);
   const yes = resolved.filter((m) => m.winner === "yes").length;
   const no = resolved.filter((m) => m.winner === "no").length;
-  // Expired but still ours (builder or PDA authority) — the keeper may
-  // resolve them on its next run; they are NOT legacy.
-  const expiredUnresolved = markets.filter(
-    (m) => !m.resolved && m.expired && !legacy.includes(m),
-  );
   const latestResolved = [...resolved].sort((a, b) => b.endTs - a.endTs).slice(0, 5);
 
   return (
@@ -104,10 +99,10 @@ export default async function Home() {
                 {" "}({yes} YES / {no} NO)
                 {" · "}
                 <span className="font-bold">{live.length} live</span>
-                {expiredUnresolved.length > 0 && (
+                {awaiting.length > 0 && (
                   <>
                     {" · "}
-                    <span>{expiredUnresolved.length} expired, awaiting resolution</span>
+                    <span>{awaiting.length} expired, awaiting resolution</span>
                   </>
                 )}
                 {legacy.length > 0 && (
@@ -158,19 +153,6 @@ export default async function Home() {
           <div className="mt-4">
             <LiquidationsFeed />
           </div>
-        </section>
-
-        <section className="mt-10">
-          <h2 className="text-xl font-semibold">Perps hedge simulator — live data, simulated trades</h2>
-          <p className="mt-1 text-sm text-zinc-500">
-            Live OKX perps data for SOL / BTC / ETH (mark price, funding rate,
-            open interest — mainnet read-only reference). The hedge simulator
-            in <code>lib/perps.ts</code> prices a long/short hedge against a
-            YES/NO prediction leg from those live prices and is labelled a
-            simulation: it places no real perp trade and opens no position.
-            Live snapshot:{" "}
-            <a href="/api/perps" className="underline">/api/perps</a>
-          </p>
         </section>
 
         <section className="mt-12 rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
