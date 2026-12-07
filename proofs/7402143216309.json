@@ -1,0 +1,23 @@
+{
+  "marketId": 7402143216309,
+  "marketPda": "5ydepNDk5cxrBFBgoFsseDqiZKhsosF1BiSnGontxYcE",
+  "name": "ETH > 1290.00 @ 2026-12-05T17:33:58Z",
+  "asset": "ETH",
+  "strike": 1290,
+  "endTs": 1796492048,
+  "side": "yes",
+  "pyth": {
+    "source": "hermes",
+    "asset": "ETH",
+    "feedId": "ff61491a931112ddf1bd8147cd1b641375f79f5825126d665480874634fd0ace",
+    "publishTime": 1796492048,
+    "price": 1350.411145,
+    "rawPrice": "135041114500",
+    "expo": -8,
+    "conf": 1.318855,
+    "hermesUrl": "https://hermes.pyth.network/v2/updates/price/1796492048?ids[]=ff61491a931112ddf1bd8147cd1b641375f79f5825126d665480874634fd0ace"
+  },
+  "resolveSignature": "2MGrbyTxxXMTuvKjN7sxRNZjB2aRrSs1ctgCfHKEeRcsUraDrbyqzSCmJZWSqbGU2zqtd8R9KrN77PDh5FizHVkb",
+  "resolvedAt": "2026-12-06T11:59:04.885Z",
+  "verify": "Verify: GET https://hermes.pyth.network/v2/updates/price/1796492048?ids[]=ff61491a931112ddf1bd8147cd1b641375f79f5825126d665480874634fd0ace — the returned price at publish_time 1796492048 must match pyth.price, and the VAA must match pyth.vaa."
+}

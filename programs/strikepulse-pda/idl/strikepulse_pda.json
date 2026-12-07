@@ -1,0 +1,965 @@
+{
+  "address": "AnZbjPsfLPwvpecNyPq38PanDQ2VUBxpdxA4XPMZG4Wh",
+  "metadata": {
+    "name": "strikepulse_pda",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Created with Anchor"
+  },
+  "instructions": [
+    {
+      "name": "create_market",
+      "docs": [
+        "Create a NEW pm-AMM market whose authority is this program's PDA",
+        "(`seeds = [\"authority\"]`), via CPI to `initialize_market`, and record",
+        "the strike/feed/end_ts in a `MarketConfig` PDA so `resolve_via_pda`",
+        "needs no caller-supplied price parameters."
+      ],
+      "discriminator": [
+        103,
+        226,
+        97,
+        235,
+        200,
+        188,
+        251,
+        254
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "authority",
+          "docs": [
+            "The authority PDA — signer of the CPI, payer of pm-AMM rent."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market_config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116,
+                  45,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "market_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "docs": [
+            "pm-AMM market PDA (created by the CPI, not by us)."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "market_id"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                230,
+                11,
+                216,
+                166,
+                97,
+                199,
+                123,
+                207,
+                167,
+                171,
+                211,
+                156,
+                233,
+                61,
+                237,
+                53,
+                57,
+                36,
+                9,
+                216,
+                222,
+                103,
+                112,
+                255,
+                94,
+                34,
+                20,
+                176,
+                230,
+                154,
+                132,
+                194
+              ]
+            }
+          }
+        },
+        {
+          "name": "collateral_mint"
+        },
+        {
+          "name": "yes_mint",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  121,
+                  101,
+                  115,
+                  95,
+                  109,
+                  105,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                230,
+                11,
+                216,
+                166,
+                97,
+                199,
+                123,
+                207,
+                167,
+                171,
+                211,
+                156,
+                233,
+                61,
+                237,
+                53,
+                57,
+                36,
+                9,
+                216,
+                222,
+                103,
+                112,
+                255,
+                94,
+                34,
+                20,
+                176,
+                230,
+                154,
+                132,
+                194
+              ]
+            }
+          }
+        },
+        {
+          "name": "no_mint",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  110,
+                  111,
+                  95,
+                  109,
+                  105,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                230,
+                11,
+                216,
+                166,
+                97,
+                199,
+                123,
+                207,
+                167,
+                171,
+                211,
+                156,
+                233,
+                61,
+                237,
+                53,
+                57,
+                36,
+                9,
+                216,
+                222,
+                103,
+                112,
+                255,
+                94,
+                34,
+                20,
+                176,
+                230,
+                154,
+                132,
+                194
+              ]
+            }
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                230,
+                11,
+                216,
+                166,
+                97,
+                199,
+                123,
+                207,
+                167,
+                171,
+                211,
+                156,
+                233,
+                61,
+                237,
+                53,
+                57,
+                36,
+                9,
+                216,
+                222,
+                103,
+                112,
+                255,
+                94,
+                34,
+                20,
+                176,
+                230,
+                154,
+                132,
+                194
+              ]
+            }
+          }
+        },
+        {
+          "name": "yes_metadata",
+          "writable": true
+        },
+        {
+          "name": "no_metadata",
+          "writable": true
+        },
+        {
+          "name": "token_metadata_program"
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "rent",
+          "address": "SysvarRent111111111111111111111111111111111"
+        },
+        {
+          "name": "pm_amm_program",
+          "docs": [
+            "can resolve the CPI callee, and its key is checked against PM_AMM_ID."
+          ]
+        }
+      ],
+      "args": [
+        {
+          "name": "market_id",
+          "type": "u64"
+        },
+        {
+          "name": "end_ts",
+          "type": "i64"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "initial_price_bps",
+          "type": "u16"
+        },
+        {
+          "name": "feed_id",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "strike_price",
+          "type": "i64"
+        },
+        {
+          "name": "strike_exponent",
+          "type": "i32"
+        }
+      ]
+    },
+    {
+      "name": "initialize_config",
+      "docs": [
+        "Create the program config (once). `pyth_receiver` is the Pyth Solana",
+        "Receiver program whose ownership of a `PriceUpdateV2` account this",
+        "program trusts. On devnet/mainnet pass",
+        "`rec5EKMGg6MxZYaMdyBfgwp4d5rB9T1VQH5pJv5LtFJ`; on localnet pass the",
+        "locally deployed receiver (or any program id that owns the injected",
+        "test price-update account)."
+      ],
+      "discriminator": [
+        208,
+        127,
+        21,
+        1,
+        194,
+        190,
+        196,
+        70
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "pyth_receiver",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "resolve_via_pda",
+      "docs": [
+        "Resolve a PDA-authority market from an on-chain Pyth `PriceUpdateV2`.",
+        "Anyone may call (permissionless); the PDA — not the caller — is the",
+        "signer of the CPI to pm-AMM `resolve_market`."
+      ],
+      "discriminator": [
+        232,
+        250,
+        233,
+        5,
+        188,
+        202,
+        177,
+        64
+      ],
+      "accounts": [
+        {
+          "name": "caller",
+          "docs": [
+            "Anyone may call; pays only the transaction fee."
+          ],
+          "signer": true
+        },
+        {
+          "name": "authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market_config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116,
+                  45,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "market_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "market_id"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                230,
+                11,
+                216,
+                166,
+                97,
+                199,
+                123,
+                207,
+                167,
+                171,
+                211,
+                156,
+                233,
+                61,
+                237,
+                53,
+                57,
+                36,
+                9,
+                216,
+                222,
+                103,
+                112,
+                255,
+                94,
+                34,
+                20,
+                176,
+                230,
+                154,
+                132,
+                194
+              ]
+            }
+          }
+        },
+        {
+          "name": "price_update",
+          "docs": [
+            "Pyth PriceUpdateV2 account (owner must be `config.pyth_receiver`)."
+          ]
+        },
+        {
+          "name": "pm_amm_program",
+          "docs": [
+            "can resolve the CPI callee, and its key is checked against PM_AMM_ID."
+          ]
+        }
+      ],
+      "args": [
+        {
+          "name": "market_id",
+          "type": "u64"
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Config",
+      "discriminator": [
+        155,
+        12,
+        170,
+        224,
+        30,
+        250,
+        204,
+        130
+      ]
+    },
+    {
+      "name": "MarketConfig",
+      "discriminator": [
+        119,
+        255,
+        200,
+        88,
+        252,
+        82,
+        128,
+        24
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "MarketCreatedViaPda",
+      "discriminator": [
+        119,
+        83,
+        40,
+        246,
+        106,
+        84,
+        156,
+        194
+      ]
+    },
+    {
+      "name": "ResolvedViaPda",
+      "discriminator": [
+        110,
+        124,
+        116,
+        77,
+        142,
+        238,
+        73,
+        176
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "FeedNotAllowed",
+      "msg": "Feed id is not in the allowlist (SOL/BTC/ETH USD only)"
+    },
+    {
+      "code": 6001,
+      "name": "InvalidNameLen",
+      "msg": "Market name must be 1-64 bytes"
+    },
+    {
+      "code": 6002,
+      "name": "InvalidStrike",
+      "msg": "Strike price must be positive"
+    },
+    {
+      "code": 6003,
+      "name": "ExponentOutOfRange",
+      "msg": "Strike exponent out of range [-18, 0]"
+    },
+    {
+      "code": 6004,
+      "name": "InvalidPriceBps",
+      "msg": "initial_price_bps must be 0 or in [100, 9900]"
+    },
+    {
+      "code": 6005,
+      "name": "InvalidExpiry",
+      "msg": "end_ts must be in the future"
+    },
+    {
+      "code": 6006,
+      "name": "WrongMetadataProgram",
+      "msg": "Wrong Metaplex token metadata program"
+    },
+    {
+      "code": 6007,
+      "name": "WrongTokenProgram",
+      "msg": "Wrong token program"
+    },
+    {
+      "code": 6008,
+      "name": "WrongMetadataPda",
+      "msg": "Wrong metadata PDA for the YES/NO mint"
+    },
+    {
+      "code": 6009,
+      "name": "MarketIdMismatch",
+      "msg": "MarketConfig market_id does not match the argument"
+    },
+    {
+      "code": 6010,
+      "name": "BadMarketAccount",
+      "msg": "Market account is malformed"
+    },
+    {
+      "code": 6011,
+      "name": "WrongMarketAuthority",
+      "msg": "Market authority is not this program's PDA"
+    },
+    {
+      "code": 6012,
+      "name": "MarketEndTsMismatch",
+      "msg": "Market end_ts does not match MarketConfig"
+    },
+    {
+      "code": 6013,
+      "name": "MarketAlreadyResolved",
+      "msg": "Market already resolved"
+    },
+    {
+      "code": 6014,
+      "name": "MarketNotExpired",
+      "msg": "Market has not expired yet"
+    },
+    {
+      "code": 6015,
+      "name": "WrongPriceUpdateOwner",
+      "msg": "PriceUpdateV2 account is not owned by the configured Pyth receiver"
+    },
+    {
+      "code": 6016,
+      "name": "BadPriceUpdateAccount",
+      "msg": "PriceUpdateV2 account is malformed"
+    },
+    {
+      "code": 6017,
+      "name": "BadPriceUpdateDiscriminator",
+      "msg": "PriceUpdateV2 discriminator mismatch"
+    },
+    {
+      "code": 6018,
+      "name": "NotFullyVerified",
+      "msg": "Price update is not fully verified (guardian quorum required)"
+    },
+    {
+      "code": 6019,
+      "name": "FeedMismatch",
+      "msg": "Price feed id does not match MarketConfig"
+    },
+    {
+      "code": 6020,
+      "name": "PublishTimeOutOfWindow",
+      "msg": "publish_time is outside [end_ts, end_ts+120s]"
+    },
+    {
+      "code": 6021,
+      "name": "ConfidenceTooHigh",
+      "msg": "Confidence exceeds 5% of price"
+    },
+    {
+      "code": 6022,
+      "name": "InvalidPrice",
+      "msg": "Pyth price is zero"
+    },
+    {
+      "code": 6023,
+      "name": "MathOverflow",
+      "msg": "Math overflow while scaling the price"
+    },
+    {
+      "code": 6024,
+      "name": "WrongPmAmmProgram",
+      "msg": "pm_amm_program account is not the pm-AMM program id"
+    }
+  ],
+  "types": [
+    {
+      "name": "Config",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "pyth_receiver",
+            "type": "pubkey"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketConfig",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "market_id",
+            "type": "u64"
+          },
+          {
+            "name": "feed_id",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "strike_price",
+            "type": "i64"
+          },
+          {
+            "name": "strike_exponent",
+            "type": "i32"
+          },
+          {
+            "name": "end_ts",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketCreatedViaPda",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "market_id",
+            "type": "u64"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "feed_id",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "strike_price",
+            "type": "i64"
+          },
+          {
+            "name": "strike_exponent",
+            "type": "i32"
+          },
+          {
+            "name": "end_ts",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ResolvedViaPda",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "market_id",
+            "type": "u64"
+          },
+          {
+            "name": "feed_id",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "price",
+            "type": "i64"
+          },
+          {
+            "name": "conf",
+            "type": "u64"
+          },
+          {
+            "name": "exponent",
+            "type": "i32"
+          },
+          {
+            "name": "publish_time",
+            "type": "i64"
+          },
+          {
+            "name": "winning_side",
+            "type": "u8"
+          }
+        ]
+      }
+    }
+  ]
+}

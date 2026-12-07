@@ -1,0 +1,36 @@
+{
+  "author": "HASAN ASGAP <aldyfitry67@gmail.com>",
+  "description": "StrikePulse \u2014 Zero-Liquidation Rolling Crypto Price-Strike Markets with Verifiable Pyth Auto-Resolution on PREDICT pm-AMM (Solana Perps and Prediction Markets Hackathon).",
+  "license": "MIT",
+  "name": "strikepulse",
+  "private": true,
+  "scripts": {
+    "api:dev": "cd apps/api && uvicorn main:app --reload",
+    "api:run": "cd apps/api && uvicorn main:app --host 0.0.0.0 --port 8000",
+    "signer:build": "npm --workspace apps/signer run build",
+    "signer:dev": "npm --workspace apps/signer run dev",
+    "test": "node --test worker/tests/*.test.cjs && npm --workspace apps/web run test",
+    "web:build": "npm --workspace apps/web run build",
+    "web:dev": "npm --workspace apps/web run dev"
+  },
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*"
+  ],
+  "overrides": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "@types/react": "18.3.32",
+    "@types/react-dom": "18.3.0"
+  },
+  "dependencies": {
+    "@coral-xyz/anchor": "^0.31.1",
+    "@pythnetwork/pyth-solana-receiver": "^0.17.0"
+  },
+  "overrides": {
+    "@solana/web3.js": "1.99.0"
+  },
+  "devDependencies": {
+    "@types/bs58": "^4.0.4"
+  }
+}

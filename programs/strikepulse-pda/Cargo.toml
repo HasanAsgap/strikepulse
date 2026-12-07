@@ -1,0 +1,27 @@
+[package]
+name = "strikepulse-pda"
+version = "0.1.0"
+description = "Created with Anchor"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "strikepulse_pda"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build"]
+
+
+[dependencies]
+anchor-lang = "0.31.1"
+
+[dev-dependencies]
+# (in-process test lives in ~/spike-pda-work/litesvm-test/ via LiteSVM 0.18.3;
+# solana-program-test 2.3.0 does not exist on crates.io - removed)
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
