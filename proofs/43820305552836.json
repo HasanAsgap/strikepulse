@@ -1,0 +1,29 @@
+{
+  "marketId": 43820305552836,
+  "marketPda": "AeukRWCgXhLscHeYbpMgPYHqgm4eFE4BTKUNz3V5AHom",
+  "authority": "7MS8rRxSQ4B3e3U4LbpD2fpoPaVMBsVxbSVLShZoWAT1",
+  "resolution": "pda-push",
+  "name": "SOL > 61.00 @ 2026-12-07T03:46:10Z",
+  "asset": "SOL",
+  "strike": 61,
+  "endTs": 1796615170,
+  "side": "yes",
+  "pyth": {
+    "source": "hermes",
+    "asset": "SOL",
+    "feedId": "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+    "publishTime": 1796615195,
+    "price": 61.39450358,
+    "rawPrice": "6139450358",
+    "expo": -8,
+    "conf": 0.01558645,
+    "vaa": "UE5BVQEAAAABJAEAAAABAwAL/gHr+jY0Iix/cG1DoMRsjdfWmrsvtlKG2pVCyKN2/l/TyZHcbodshAQjEyvyeoH25981+qredNA8L+tPhO1PAQEPEyEL9zYtIkOUlia3O440M6FhVO3g3cmC6nVG/5XHvGUrsejJTaZBN8rVexj5UhanF8CDkbEQnFaLRC2OeT7eAAKdez0seHUh2NChtEi8db0cU46YMQZvSjkg0zeKOptJyQ+9hyWu0NcywpMzdxYgJlsaOa8eQ2ubr4004J6st+jnAGsWLBsAAAAAABpQeXRobmV0UHl0aG5ldFB5dGhuZXRQeXRobmV0UHl0aAAAAAhdu3IcAEFVV1YAAAAACF27chwAAAAAbsnx5DhdeYAFiQkdJbxe+tuTmzsBAFUA7w2Lb9os66QdoV1AldHaOSoNL47Qxse8D0z6yMKAtW0AAAABbfCT9gAAAAAAF8h1////+AAAAABrFiwbAAAAAGsWLBoAAAABbbQ5dgAAAAAAGdcnDPGgXOKt+7cl0SOokqad44n8HNM8bM0W7xnjFfHgM+kgpFQz8LMnZDl0tr7jyR4wDNmMv3DvBUKdJqhb+wteoAEeRG588khhNYDMtvikJwCbgSBMUssuFyc/Rsr8tq/HULuTdOKfItV7FoHK4G0hbw2DKG5GkUPiegBzH8hLiaLKusFIoX4Ro8letX+5IUGlrvSODauwBMu72LiD9Iz5fAP2LNsDngE+i6prDY6FQMVejmE/O6TOrZ8txcu0otH531ePpUCJ8nkG0Kw9Dr0LpVfw4REjQAg7XYovMiy7/vjTmi9dmxYonseepTDXzEj+pQ==",
+    "vaaEncoding": "base64",
+    "hermesUrl": "https://hermes.pyth.network/v2/updates/price/1796615195?ids[]=ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d&encoding=base64",
+    "account": "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE",
+    "slot": 530331976
+  },
+  "resolveSignature": "51vubDscnyhaxU8B7Wsd25bs74drrQUok4jNEKur7nmmsBJ867cDndErxdKj5ZALSec5SKZS5XL2tUfmYV9D1kb7",
+  "resolvedAt": "2026-12-07T03:46:41Z",
+  "verify": "Verify: GET https://hermes.pyth.network/v2/updates/price/1796615195?ids[]=ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d&encoding=base64 \u2014 the returned price at publish_time 1796615195 must match pyth.price, and the VAA must match pyth.vaa. Note: resolved on-chain via PDA push feed (account 7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE, slot 530331976); the recorded price/publishTime are the on-chain resolve-log values and match live Hermes at the same publishTime; the VAA is the Hermes VAA for that same update."
+}

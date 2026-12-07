@@ -1,0 +1,40 @@
+{
+  "marketId": 22914418781794,
+  "marketPda": "9Xt7cHQPVPkRHhZhNssSA8iA6Q3yrvtoHJdFUdirvp8k",
+  "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW",
+  "resolution": "legacy",
+  "name": "SOL > 57.00 @ 2026-12-05T04:38:40Z",
+  "asset": "SOL",
+  "strike": 57,
+  "endTs": 1796445520,
+  "side": "yes",
+  "pyth": {
+    "source": "hermes",
+    "asset": "SOL",
+    "feedId": "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+    "publishTime": 1796445321,
+    "price": 57.04095095,
+    "rawPrice": "5704095095",
+    "expo": -8,
+    "conf": 0.04104055,
+    "vaa": "UE5BVQEAAAABJAEAAAABAwARFXzr61I3EY36c3hH2T8yD6xVoJMMS93Rr9O51m8i1loPL6nhGxKbKmaozul0CHBByPainHp8xWlkWttadwIsAQH0ccTRsJfVzc6QyH1JBmK28cstlqdhcQO5jNLjJAW8siV+4b30fTN3/55p45ULF+2SdQTcEOtmz1guY3aqiXWHAALMuEr6m1XI7XgW7WKnuy4ao6UL6B5tepT1fy4rhciL+X0+AmWzQkAOHJl7BBluvma3GiFWBN/JcH9oA86/AnLcAGsTlIkAAAAAABpQeXRobmV0UHl0aG5ldFB5dGhuZXRQeXRobmV0UHl0aAAAAAhdh5q0AEFVV1YAAAAACF2HmrQAAAAAe5uUtz/AfZoJyrinlIklQo1Ns+8BAFUA7w2Lb9os66QdoV1AldHaOSoNL47Qxse8D0z6yMKAtW0AAAABU/2VdwAAAAAAPp93////+AAAAABrE5SJAAAAAGsTlIgAAAABUNRt0AAAAAAANfKJDPR83Nd/qnD99dbLV0TbqPaebD/HHFPfqMwuL16ERNapHBh6UcLSK5ku5/d8az+AxkRWpzRG3FMfMEIxSGtraei73j0x7octx0D1z6VTkGZnA0sBVMLGxyRZmut7JzvSgWHdYvH+b+Gu0HSJKkTGdMjZ1aeVzEH2llRBQFONUuuP2UKlfwgOls0mxurl3ehJlfmMUDWcx8aPYqvYsoq0tM3N/i6sXtTlKsyd/yiSM4zPy6s0FqtQgSuAbe9LNdI45+013+GZDYbpXsob9kgMB1lzSGOdi1ZCkXsyfqYu0J3G7LBBUPIaGetxsycB8LchwA==",
+    "vaaEncoding": "base64",
+    "hermesUrl": "https://hermes.pyth.network/v2/updates/price/1796445321?ids[]=ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d&encoding=base64",
+    "account": "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE"
+  },
+  "resolveSignature": "3eFD2P2xR4T8N13YPjkdKRVpqamhvAeucyeGn772LwRKsoLXNVWFu6Pd8dAKz8ncPsqMPBah1A5eRRfg9KLqs1ym",
+  "claimSignature": "Y24ZLYDwhZdcUwoKk7idJhC85UYc63iiaJcpcb3tmAtWFo6BVtmVwTpXRauA8e3LRz9DUb6mCGaRvWvcKZKK3pd",
+  "createSignature": "bNpSv73iG7JbMfvJcKwHCj56qXTCCpptXQeWRQFuswqTFhKmJCRRhbwWDWb9mh4F3ZAgrzz5rV1RqdD2xfnyQPz",
+  "swapYes": {
+    "signature": "2wrnfYeK24ZSMtLaTAyDo2NdGU8aHN12QSULH2JFLwUgSCSauCoKsmU6cWBXTkW3dhhqMqUz5upKau4zyr3iaDYW",
+    "out": 9135490,
+    "fee": 100000
+  },
+  "swapNo": {
+    "signature": "4FSAF8PEZDMHVN2bMXsvveGQc6VfuvF6b81t2hsd2F3mfdh2yMhfoX8n9Suvheki1JkDv1GKyvaxsBpHLRdwEL9Z",
+    "out": 10447988,
+    "fee": 100000
+  },
+  "resolvedAt": "2026-12-05T04:38:54.990Z",
+  "verify": "Verify: GET https://hermes.pyth.network/v2/updates/price/1796445321?ids[]=ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d&encoding=base64 \u2014 the returned price at publish_time 1796445321 must match pyth.price, and the VAA must match pyth.vaa. Note: E2E run resolved via legacy ResolveMarket from the sponsored push feed (account 7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE, publish_time 1796445321, 199 s before endTs); the recorded price/publishTime are the E2E-recorded values and match live Hermes at the same publishTime; the VAA is the Hermes VAA for that same update. Original E2E record preserved in proofs/e2e-22914418781794.json."
+}
