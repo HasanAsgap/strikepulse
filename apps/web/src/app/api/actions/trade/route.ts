@@ -11,6 +11,10 @@
  *
  * Cluster is devnet (see lib/config). No auth: anyone with a wallet can
  * build a trade for a live market; the trade only executes when THEY sign.
+ *
+ * Ronde 9: error paths never return a blank message — the devnet RPC
+ * sometimes fails with an empty error (rate-limited egress), and a wallet
+ * showing "" tells the user nothing, so the route says so explicitly.
  */
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
@@ -73,11 +77,16 @@ export async function GET(req: Request) {
     return NextResponse.json(buildActionsGetResponse(live, base));
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    return NextResponse.json({ message: `could not load live markets: ${msg}` }, { status: 502 });
+    // The devnet RPC sometimes fails with an empty error — never answer
+    // with a blank "could not load live markets: ".
+    const detail = msg.trim()
+      ? msg
+      : "the devnet RPC did not answer — try again in a few seconds";
+    return NextResponse.json({ message: `could not load live markets: ${detail}` }, { status: 502 });
   }
 }
 
-const USER_ERROR = /market not found|not a StrikePulse|expired|resolved|no swaps|quote promises no output|amount|side|account|invalid/i;
+const USER_ERROR = /market not found|not a StrikePulse|expired|resolved|no swaps|no payout|amount|side|account|invalid/i;
 
 export async function POST(req: Request) {
   const params = new URL(req.url).searchParams;
@@ -105,7 +114,12 @@ export async function POST(req: Request) {
     });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
+    // Same empty-error guard as GET: a wallet showing "" is useless.
+    // No funds moved — building the transaction never signs or sends.
+    const friendly = msg.trim()
+      ? msg
+      : "could not build the swap right now — the devnet RPC did not answer (no funds moved; try again in a few seconds)";
     const status = USER_ERROR.test(msg) ? 400 : 502;
-    return NextResponse.json({ message: msg }, { status });
+    return NextResponse.json({ message: friendly }, { status });
   }
 }

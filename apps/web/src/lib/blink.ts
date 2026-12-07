@@ -16,6 +16,11 @@
  * Spec: https://solana.com/docs/advanced/actions (ActionGetResponse /
  * ActionPostResponse). The GET response lists the live markets; each action
  * href carries `{side}` and `{amount}` template params the wallet fills in.
+ *
+ * Ronde 9 polish: a real icon (`public/blink-icon.png`, no longer the
+ * 404-ing favicon.ico), up to 5 live markets (was 3) — and only markets
+ * that actually quote a payout at the default amount are listed — plus
+ * amount presets and a friendly no-payout error instead of a raw throw.
  */
 
 import {
@@ -29,7 +34,7 @@ import {
   createAssociatedTokenAccountInstruction,
   getAssociatedTokenAddress,
 } from "@solana/spl-token";
-import { PROTOCOL_DAO, type SwapDirection } from "@pm-amm/sdk";
+import { PROTOCOL_DAO, type MarketAccount, type SwapDirection } from "@pm-amm/sdk";
 import { getConnection, readOnlyClient } from "./client";
 import { CLUSTER } from "./config";
 import {
@@ -43,8 +48,12 @@ import { marketState, minOutput, quoteSwap } from "./pm-amm-helpers";
 export const BLINK_MIN_MUSDC = 1;
 export const BLINK_MAX_MUSDC = 1000;
 export const BLINK_DEFAULT_MUSDC = 5;
+/** Quick-pick amounts offered in the Blink card (POST still accepts any 1–1000). */
+export const BLINK_AMOUNT_OPTIONS = [1, 5, 10, 25, 50, 100];
 /** How many live markets the GET response advertises. */
-export const BLINK_MAX_MARKETS = 3;
+export const BLINK_MAX_MARKETS = 5;
+/** Icon served from the site itself — a real file, never the (missing) favicon. */
+export const BLINK_ICON_PATH = "/blink-icon.png";
 /** Raw 6-dp micro-units per 1 mUSDC. */
 export const MICRO = 1_000_000;
 /** CU.HEAVY in @pm-amm/sdk — the same compute budget send.swap uses. */
@@ -110,7 +119,11 @@ export function parseBlinkTradeInput(
 
 /**
  * Live StrikePulse markets (unresolved, unexpired), soonest-expiring first.
- * Same chain read + filter as GET /api/markets.
+ * Same chain read + filter as GET /api/markets, plus one Blink-only guard:
+ * the default 5 mUSDC must quote a positive payout on at least one side.
+ * quoteSwap is pure math on the already-fetched account (no extra RPC) and
+ * throws on resolved/expired markets, so a market that cannot be traded
+ * never reaches a wallet's Blink card in the first place.
  */
 export async function fetchLiveBlinkMarkets(
   connection?: Connection,
@@ -118,8 +131,20 @@ export async function fetchLiveBlinkMarkets(
   const client = readOnlyClient(connection);
   const all = await client.fetchAllMarkets(443);
   const builder = process.env.NEXT_PUBLIC_BUILDER_PUBKEY ?? "";
+  const defaultMicro = BLINK_DEFAULT_MUSDC * MICRO;
+  const quotesAtDefault = (account: MarketAccount): boolean => {
+    try {
+      return (
+        quoteSwap(account, "usdcToYes", defaultMicro).out > 0 ||
+        quoteSwap(account, "usdcToNo", defaultMicro).out > 0
+      );
+    } catch {
+      return false;
+    }
+  };
   return all
     .filter(({ account }) => isStrikePulseMarket(account, builder || undefined))
+    .filter(({ account }) => quotesAtDefault(account))
     .map(({ publicKey, account }) =>
       toListedMarket(account, publicKey.toBase58(), account.marketId.toNumber()),
     )
@@ -171,9 +196,13 @@ export async function buildBlinkSwapTransaction(
   const direction: SwapDirection = input.side === "yes" ? "usdcToYes" : "usdcToNo";
   const quote = quoteSwap(m, direction, input.amountMicro);
   // A swap that promises zero output must never reach a wallet to sign.
+  // Say plainly what happened and what to try instead — wallets show this
+  // message verbatim, so a raw "quote promises no output" is not enough.
   if (quote.out <= 0) {
     throw new Error(
-      `quote promises no output for ${input.amountMusdc} mUSDC ${input.side.toUpperCase()} — try a larger amount or the other side`,
+      `No payout for ${input.amountMusdc} mUSDC ${input.side.toUpperCase()} in ` +
+        `${listed.asset} > ${listed.strike} right now — this market is nearly expired or ` +
+        `one-sided. Try a larger amount, the other side, or another live market.`,
     );
   }
   const minOut = minOutput(quote);
@@ -283,18 +312,30 @@ function sideParameter(): ActionParameter {
 }
 
 function amountParameter(): ActionParameter {
+  // Quick-pick presets render as buttons in wallets — far less error-prone
+  // than a free-form number in a Blink card. Any 1–1000 mUSDC still works
+  // via a direct POST; the presets only shape the card UI.
   return {
     name: "amount",
     label: "Amount (mUSDC)",
     required: true,
-    type: "number",
-    min: BLINK_MIN_MUSDC,
-    max: BLINK_MAX_MUSDC,
+    type: "select",
+    options: BLINK_AMOUNT_OPTIONS.map((v) => ({
+      label: `${v} mUSDC${v === BLINK_DEFAULT_MUSDC ? " (default)" : ""}`,
+      value: String(v),
+    })),
   };
 }
 
+/** Short human time-left for a market label: "23h left", "45m left". */
+export function formatTimeLeft(secondsLeft: number): string {
+  if (secondsLeft >= 86400) return `${Math.floor(secondsLeft / 86400)}d left`;
+  if (secondsLeft >= 3600) return `${Math.floor(secondsLeft / 3600)}h left`;
+  return `${Math.max(1, Math.floor(secondsLeft / 60))}m left`;
+}
+
 function marketLabel(m: ListedMarket): string {
-  return `${m.asset} > ${m.strike} · ${(m.price * 100).toFixed(1)}% YES`;
+  return `${m.asset} > ${m.strike} · ${(m.price * 100).toFixed(1)}% YES · ${formatTimeLeft(m.secondsLeft)}`;
 }
 
 /** GET response listing the live markets — one action per market. */
@@ -304,10 +345,12 @@ export function buildActionsGetResponse(
 ): ActionGetResponse {
   const base = baseUrl.replace(/\/$/, "");
   return {
-    icon: `${base}/favicon.ico`,
+    icon: `${base}${BLINK_ICON_PATH}`,
     title: "StrikePulse — Buy YES / NO (devnet)",
     description:
-      "Trade a live price-strike market on Solana devnet with a real pm-AMM swap — no liquidation, max loss is your stake. Pick a market, a side and an amount; your wallet signs the swap.",
+      "Trade a live price-strike market on Solana devnet with a real pm-AMM swap — no liquidation, max loss is your stake. " +
+      `Up to ${BLINK_MAX_MARKETS} markets, soonest-expiring first; every market listed quotes a real payout at ${BLINK_DEFAULT_MUSDC} mUSDC. ` +
+      "Pick a market, a side and an amount; your wallet signs the swap.",
     label: "Trade",
     links: {
       actions: markets.slice(0, BLINK_MAX_MARKETS).map((m) => ({
@@ -330,13 +373,14 @@ export function buildMarketActionsResponse(
     ? `resolved ${market.winner?.toUpperCase()}`
     : market.expired
       ? "expired"
-      : `${Math.max(0, Math.floor(market.secondsLeft / 60))}m left`;
+      : `${formatTimeLeft(market.secondsLeft)}`;
   return {
-    icon: `${base}/favicon.ico`,
+    icon: `${base}${BLINK_ICON_PATH}`,
     title: `StrikePulse — ${market.asset} > ${market.strike} (devnet)`,
     description:
       `Buy YES or NO in ${market.name} — ${(market.price * 100).toFixed(1)}% YES, ${state}. ` +
-      "A real pm-AMM swap on Solana devnet; your wallet signs it. Max loss is your stake.",
+      "A real pm-AMM swap on Solana devnet; your wallet signs it. Max loss is your stake. " +
+      "If a trade is refused with 'no payout', the market is nearly expired or one-sided — try a larger amount, the other side, or another live market.",
     label: "Trade",
     disabled: disabled || market.resolved || market.expired,
     links: {

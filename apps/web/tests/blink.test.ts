@@ -6,11 +6,19 @@
  * live market with a throwaway account — no signing, no sending, no funds.
  * It skips (never fails) when the devnet RPC is unreachable or no live
  * market exists at run time.
+ *
+ * Ronde 9: the GET response carries a real icon (public/blink-icon.png),
+ * caps at 5 markets, offers amount presets, and lists only markets that
+ * quote a payout at the default amount — the tests pin all of that.
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { ComputeBudgetProgram, Keypair, PublicKey, Transaction } from "@solana/web3.js";
 import {
+  BLINK_AMOUNT_OPTIONS,
+  BLINK_DEFAULT_MUSDC,
+  BLINK_ICON_PATH,
+  BLINK_MAX_MARKETS,
   BLINK_MAX_MUSDC,
   BLINK_MIN_MUSDC,
   buildActionsGetResponse,
@@ -103,11 +111,11 @@ describe("parseBlinkTradeInput", () => {
 });
 
 describe("buildActionsGetResponse", () => {
-  it("lists one action per live market with side + amount params", () => {
+  it("lists one action per live market with side + amount params and the real icon", () => {
     const markets = [fakeMarket(), fakeMarket({ marketPda: Keypair.generate().publicKey.toBase58(), asset: "BTC", strike: 90000 })];
     const res = buildActionsGetResponse(markets, "https://strikepulse.vercel.app");
     assert.equal(res.title, "StrikePulse — Buy YES / NO (devnet)");
-    assert.ok(res.icon.startsWith("https://strikepulse.vercel.app/"));
+    assert.equal(res.icon, `https://strikepulse.vercel.app${BLINK_ICON_PATH}`);
     assert.ok(res.label.length > 0);
     assert.equal(res.links?.actions.length, 2);
     for (const a of res.links?.actions ?? []) {
@@ -120,10 +128,31 @@ describe("buildActionsGetResponse", () => {
       assert.equal(side?.type, "select");
       assert.deepEqual(side?.options?.map((o) => o.value), ["yes", "no"]);
       const amount = (a.parameters ?? []).find((p) => p.name === "amount");
-      assert.equal(amount?.type, "number");
-      assert.equal(amount?.min, BLINK_MIN_MUSDC);
-      assert.equal(amount?.max, BLINK_MAX_MUSDC);
+      assert.equal(amount?.type, "select");
+      assert.deepEqual(
+        amount?.options?.map((o) => o.value),
+        BLINK_AMOUNT_OPTIONS.map(String),
+      );
+      assert.ok(amount?.options?.some((o) => o.label.includes(`${BLINK_DEFAULT_MUSDC} mUSDC`)));
     }
+  });
+
+  it("shows the time left in each market label", () => {
+    const markets = [
+      fakeMarket({ secondsLeft: 3600 }),
+      fakeMarket({ marketPda: Keypair.generate().publicKey.toBase58(), secondsLeft: 900 }),
+    ];
+    const res = buildActionsGetResponse(markets, "https://strikepulse.vercel.app");
+    assert.match(res.links?.actions[0].label ?? "", /1h left/);
+    assert.match(res.links?.actions[1].label ?? "", /15m left/);
+  });
+
+  it(`caps the list at ${BLINK_MAX_MARKETS} actions`, () => {
+    const markets = Array.from({ length: BLINK_MAX_MARKETS + 1 }, (_, i) =>
+      fakeMarket({ marketPda: Keypair.generate().publicKey.toBase58(), marketId: i + 1 }),
+    );
+    const res = buildActionsGetResponse(markets, "https://strikepulse.vercel.app");
+    assert.equal(res.links?.actions.length, BLINK_MAX_MARKETS);
   });
 
   it("returns an empty action list when no markets are live", () => {
@@ -135,6 +164,7 @@ describe("buildActionsGetResponse", () => {
 describe("buildMarketActionsResponse", () => {
   it("offers separate Buy YES / Buy NO actions with the side fixed in the href", () => {
     const res = buildMarketActionsResponse(fakeMarket(), "https://strikepulse.vercel.app");
+    assert.equal(res.icon, `https://strikepulse.vercel.app${BLINK_ICON_PATH}`);
     assert.equal(res.links?.actions.length, 2);
     assert.ok(res.links?.actions[0].href.includes("side=yes&amount={amount}"));
     assert.ok(res.links?.actions[1].href.includes("side=no&amount={amount}"));
@@ -168,14 +198,16 @@ describe("buildBlinkSwapTransaction (live devnet, read-only)", () => {
       t.skip("no live StrikePulse market on devnet right now");
       return;
     }
-    // Markets near expiry (or one-sided after a big move) can quote zero
-    // output for one side — try each live market × side until one builds.
+    // fetchLiveBlinkMarkets only returns markets quoting a payout at the
+    // default amount, so the first market × side should build; markets near
+    // expiry (or one-sided after a big move) can still quote zero for one
+    // side — try each live market × side until one builds.
     const account = Keypair.generate().publicKey.toBase58();
     let result: Awaited<ReturnType<typeof buildBlinkSwapTransaction>> | null = null;
     let lastErr = "";
-    for (const market of live.slice(0, 3)) {
+    for (const market of live.slice(0, BLINK_MAX_MARKETS)) {
       for (const side of ["yes", "no"] as const) {
-        const parsed = parseBlinkTradeInput({ account, market: market.marketPda, side, amount: "1" });
+        const parsed = parseBlinkTradeInput({ account, market: market.marketPda, side, amount: String(BLINK_DEFAULT_MUSDC) });
         if (!parsed.ok) continue;
         try {
           result = await buildBlinkSwapTransaction(parsed.value);
@@ -198,7 +230,7 @@ describe("buildBlinkSwapTransaction (live devnet, read-only)", () => {
     const market = live.find((m) => m.marketPda === result.market.marketPda) ?? live[0];
     assert.equal(result.market.marketPda, market.marketPda);
     assert.ok(result.side === "yes" || result.side === "no");
-    assert.equal(result.amountMicro, 1_000_000);
+    assert.equal(result.amountMicro, BLINK_DEFAULT_MUSDC * 1_000_000);
     assert.ok(result.expectedOutMicro > 0, "quote must promise output");
     assert.ok(result.minOutputMicro > 0 && result.minOutputMicro <= result.expectedOutMicro);
     assert.match(result.message, /Buy ≈ .* (YES|NO) in /);
