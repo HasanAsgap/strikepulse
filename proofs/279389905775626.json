@@ -1,0 +1,27 @@
+{
+  "marketId": 279389905775626,
+  "marketPda": "F4UnpQZeF81rhYGx3PxueYBMNjTe42oYJc88sTUHryu5",
+  "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW",
+  "resolution": "legacy",
+  "name": "SOL > 61.00 @ 2026-12-07T03:06:09Z",
+  "asset": "SOL",
+  "strike": 61,
+  "endTs": 1796612771,
+  "side": "yes",
+  "pyth": {
+    "source": "hermes",
+    "asset": "SOL",
+    "feedId": "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+    "publishTime": 1796612771,
+    "price": 61.910780620000004,
+    "rawPrice": "6191078062",
+    "expo": -8,
+    "conf": 0.01773413,
+    "vaa": "UE5BVQEAAAABJAEAAAABAwDOen2arCcblQlJen0V9q0RtXAYbX4ESS6zvHx6YFgKqEmxR/Dx91QmRLI2joFRptpAuY4PVeWZyEkrOzmUITHGAQG9TGIFYVYpizNvR4weB8rLWqQZRJcLDKkSvD40TjE2mwXVtwQk8xEUtFoW4naz+2+Sb+Y6FzLa2vyamqxdMM0YAQJl7sOgA//zffZbQXhYqvDY0I2EmR1LfldZIK2Ssg3YNRQSqngEqpUKf2oKoySDFkpv6B6Hj3bXCNv5YIwsZt09AWsWIqMAAAAAABpQeXRobmV0UHl0aG5ldFB5dGhuZXRQeXRobmV0UHl0aAAAAAhdurS8AEFVV1YAAAAACF26tLwAAAAA7RDB3FpMCVYwUK8G3bXD0T9Wjf8BAFUA7w2Lb9os66QdoV1AldHaOSoNL47Qxse8D0z6yMKAtW0AAAABcQRargAAAAAAGw9l////+AAAAABrFiKjAAAAAGsWIqIAAAABbba24gAAAAAAGg9zDH/21oNhIQRGgEuKdcSgRKj3WzxOgkCOJCKRh+tFa7uWovv2tBRZsRORSPdTDZIQ5rc1rA/wJTSY6dsms6HK4oAvp4vd7Hf8WqpXaoe4CyXcNCidrL1MVZuYtoURTgEL8mlPGtrbOOhOJTf/WYemJVqGeDK6o8R0TUr6pr2iJe0IN0WKalpCMQ2jvUqlioTxlecXDwcLcPPow91oac3FMcheHXB6/z/RCZOxbZ55YQQffJtfuspfRvdKbjYaLRVH+LrwfQ5is3VbSm5mC7NsRB0YUwbOnlH/Dlxc1vZ4tBQxTQrobLO6u/k5ncYDgz22Yw==",
+    "vaaEncoding": "base64",
+    "hermesUrl": "https://hermes.pyth.network/v2/updates/price/1796612771?ids[]=ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d&encoding=base64"
+  },
+  "resolveSignature": "5ZEFxTdsvoswFLBHoaNmsJGT3ZHivFsp8N7UgarPYqyN1YaJPooA62TyjG1H5TUQnLLS3qJRHvMibD22DmDyoe3x",
+  "resolvedAt": "2026-12-07T04:03:09.873Z",
+  "verify": "Verify: GET https://hermes.pyth.network/v2/updates/price/1796612771?ids[]=ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d&encoding=base64 — the returned price at publish_time 1796612771 must match pyth.price, and the VAA must match pyth.vaa."
+}
