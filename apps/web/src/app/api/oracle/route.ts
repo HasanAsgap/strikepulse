@@ -25,9 +25,9 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /** A sponsored push price is "fresh" for 15 minutes; older is stale (shown, not hidden). */
-export const ORACLE_STALE_AFTER_SECONDS = 900;
+const ORACLE_STALE_AFTER_SECONDS = 900;
 
-export interface OracleAsset extends PythPriceProof {
+interface OracleAsset extends PythPriceProof {
   ageSeconds: number;
   stale: boolean;
 }
