@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-07T09:47:55.367Z",
+  "updatedAt": "2026-12-07T10:56:24.870Z",
   "markets": [
     {
       "marketId": 279470079099302,
@@ -32,14 +32,74 @@
       "winningSide": 0
     },
     {
+      "marketId": 258266993213446,
+      "marketPda": "JAFb2dHn9JYVLbB7DbSoy8hXgqmrZobHBcrnj4eQ3rKJ",
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW",
+      "name": "ETH > 1480.00 @ 2026-12-07T11:55:51Z",
+      "startTs": 1796640966,
+      "endTs": 1796644566,
+      "resolved": false,
+      "winningSide": 0
+    },
+    {
+      "marketId": 64559393329699,
+      "marketPda": "7fJK8LRPL5BC371F7X42qxJNvtdiGqE4UzGFqrnQKpm6",
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW",
+      "name": "BTC > 47600.00 @ 2026-12-07T11:55:51Z",
+      "startTs": 1796640961,
+      "endTs": 1796644561,
+      "resolved": false,
+      "winningSide": 0
+    },
+    {
+      "marketId": 110366299573726,
+      "marketPda": "4kzMPPgdpbGv4x8sBeZVQwitVm7FcvJw75yLc8tjSNsx",
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW",
+      "name": "SOL > 62.00 @ 2026-12-07T11:55:51Z",
+      "startTs": 1796640956,
+      "endTs": 1796644556,
+      "resolved": false,
+      "winningSide": 0
+    },
+    {
+      "marketId": 35001948648178,
+      "marketPda": "44K5V14JoCAbevYffCqmwwnk8wUPh1sg6NgHSdxmhhp8",
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW",
+      "name": "ETH > 1480.00 @ 2026-12-07T11:10:51Z",
+      "startTs": 1796640963,
+      "endTs": 1796641863,
+      "resolved": false,
+      "winningSide": 0
+    },
+    {
+      "marketId": 209210274830134,
+      "marketPda": "DrpGU1VeijLZARbjaxHvNwbSa2MSramNnVSwioUpArrc",
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW",
+      "name": "BTC > 47600.00 @ 2026-12-07T11:10:51Z",
+      "startTs": 1796640958,
+      "endTs": 1796641858,
+      "resolved": false,
+      "winningSide": 0
+    },
+    {
+      "marketId": 24103241640088,
+      "marketPda": "6BVKZH2jQxjQmYuAyFqkxj8kzwBxryYCFkuGZdhT43uy",
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW",
+      "name": "SOL > 62.00 @ 2026-12-07T11:10:51Z",
+      "startTs": 1796640953,
+      "endTs": 1796641853,
+      "resolved": false,
+      "winningSide": 0
+    },
+    {
       "marketId": 213588305147341,
       "marketPda": "5kTsy6d6fxSZz7vZHbT3sDKjwfJcudXPsrofg5wCe6Vp",
       "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW",
       "name": "ETH > 1500.00 @ 2026-12-07T10:47:19Z",
       "startTs": 1796636857,
       "endTs": 1796640456,
-      "resolved": false,
-      "winningSide": 0
+      "resolved": true,
+      "winningSide": 2
     },
     {
       "marketId": 230569409642364,
@@ -48,8 +108,8 @@
       "name": "BTC > 48200.00 @ 2026-12-07T10:47:19Z",
       "startTs": 1796636851,
       "endTs": 1796640449,
-      "resolved": false,
-      "winningSide": 0
+      "resolved": true,
+      "winningSide": 2
     },
     {
       "marketId": 242458231666160,
@@ -58,8 +118,8 @@
       "name": "SOL > 63.00 @ 2026-12-07T10:47:19Z",
       "startTs": 1796636844,
       "endTs": 1796640444,
-      "resolved": false,
-      "winningSide": 0
+      "resolved": true,
+      "winningSide": 2
     },
     {
       "marketId": 92828303191539,
@@ -68,8 +128,8 @@
       "name": "ETH > 1500.00 @ 2026-12-07T10:02:19Z",
       "startTs": 1796636854,
       "endTs": 1796637754,
-      "resolved": false,
-      "winningSide": 0
+      "resolved": true,
+      "winningSide": 2
     },
     {
       "marketId": 8450632762790,
@@ -78,8 +138,8 @@
       "name": "BTC > 48200.00 @ 2026-12-07T10:02:19Z",
       "startTs": 1796636846,
       "endTs": 1796637746,
-      "resolved": false,
-      "winningSide": 0
+      "resolved": true,
+      "winningSide": 2
     },
     {
       "marketId": 272040311065102,
@@ -88,8 +148,8 @@
       "name": "SOL > 63.00 @ 2026-12-07T10:02:19Z",
       "startTs": 1796636841,
       "endTs": 1796637741,
-      "resolved": false,
-      "winningSide": 0
+      "resolved": true,
+      "winningSide": 2
     },
     {
       "marketId": 217335739354073,
