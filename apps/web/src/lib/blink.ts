@@ -125,6 +125,9 @@ export async function fetchLiveBlinkMarkets(
     )
     .filter((m): m is ListedMarket => m !== null)
     .filter((m) => !m.resolved && !m.expired)
+    // A market minutes from expiry quotes ~0 (lEff collapses) — a Blink
+    // offering it would only 400 on POST. List markets with real time left.
+    .filter((m) => m.secondsLeft > 120)
     .sort((a, b) => a.endTs - b.endTs);
 }
 
@@ -167,6 +170,12 @@ export async function buildBlinkSwapTransaction(
 
   const direction: SwapDirection = input.side === "yes" ? "usdcToYes" : "usdcToNo";
   const quote = quoteSwap(m, direction, input.amountMicro);
+  // A swap that promises zero output must never reach a wallet to sign.
+  if (quote.out <= 0) {
+    throw new Error(
+      `quote promises no output for ${input.amountMusdc} mUSDC ${input.side.toUpperCase()} — try a larger amount or the other side`,
+    );
+  }
   const minOut = minOutput(quote);
 
   // Pre-instructions, exactly like send.swap: create the signer's YES / NO /
