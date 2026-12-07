@@ -161,7 +161,9 @@ export async function fetchJupiterPrices(
   const url = `${JUPITER_PRICE_URL}?ids=${mints.map((m) => m.mint).join(",")}`;
   let body: unknown;
   try {
-    const res = await fetchFn(url, { signal: AbortSignal.timeout(10_000) });
+    // cache: "no-store" — Next.js would otherwise serve a cached Jupiter
+    // price from the Data Cache and the venue spread would go stale.
+    const res = await fetchFn(url, { signal: AbortSignal.timeout(10_000), cache: "no-store" });
     if (!res.ok) throw new Error(`jupiter price v3 HTTP ${res.status}`);
     body = (await res.json()) as unknown;
   } catch (e) {
