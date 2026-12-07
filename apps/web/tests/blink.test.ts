@@ -1,0 +1,224 @@
+/**
+ * Tests for lib/blink.ts — StrikePulse Blink (Solana Actions).
+ *
+ * Pure tests (input validation, GET response shape) always run. The live
+ * test builds a REAL unsigned pm-AMM swap transaction against devnet for a
+ * live market with a throwaway account — no signing, no sending, no funds.
+ * It skips (never fails) when the devnet RPC is unreachable or no live
+ * market exists at run time.
+ */
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { ComputeBudgetProgram, Keypair, PublicKey, Transaction } from "@solana/web3.js";
+import {
+  BLINK_MAX_MUSDC,
+  BLINK_MIN_MUSDC,
+  buildActionsGetResponse,
+  buildBlinkSwapTransaction,
+  buildMarketActionsResponse,
+  fetchLiveBlinkMarkets,
+  parseBlinkTradeInput,
+  type ListedMarket,
+} from "../src/lib/blink";
+import { PREDICT_PROGRAM_ID } from "../src/lib/config";
+
+const ACCOUNT = Keypair.generate().publicKey.toBase58();
+const MARKET = Keypair.generate().publicKey.toBase58();
+
+function fakeMarket(over: Partial<ListedMarket> = {}): ListedMarket {
+  return {
+    marketId: 1,
+    marketPda: MARKET,
+    name: "SOL > 200.00 @ 2026-12-08T12:00:00Z",
+    asset: "SOL",
+    strike: 200,
+    endTs: Math.floor(Date.now() / 1000) + 3600,
+    startTs: Math.floor(Date.now() / 1000),
+    price: 0.52,
+    secondsLeft: 3600,
+    expired: false,
+    resolved: false,
+    winner: null,
+    authority: Keypair.generate().publicKey.toBase58(),
+    ...over,
+  };
+}
+
+describe("parseBlinkTradeInput", () => {
+  it("accepts a valid trade", () => {
+    const r = parseBlinkTradeInput({ account: ACCOUNT, market: MARKET, side: "yes", amount: "5" });
+    assert.equal(r.ok, true);
+    if (r.ok) {
+      assert.equal(r.value.side, "yes");
+      assert.equal(r.value.amountMusdc, 5);
+      assert.equal(r.value.amountMicro, 5_000_000);
+      assert.equal(r.value.account.toBase58(), ACCOUNT);
+    }
+  });
+
+  it("accepts a numeric amount and normalises side case", () => {
+    const r = parseBlinkTradeInput({ account: ACCOUNT, market: MARKET, side: "NO", amount: 2.5 });
+    assert.equal(r.ok, true);
+    if (r.ok) {
+      assert.equal(r.value.side, "no");
+      assert.equal(r.value.amountMicro, 2_500_000);
+    }
+  });
+
+  it("rejects a bad account address", () => {
+    const r = parseBlinkTradeInput({ account: "not-a-key", market: MARKET, side: "yes", amount: "5" });
+    assert.equal(r.ok, false);
+    if (!r.ok) assert.match(r.error, /account/);
+  });
+
+  it("rejects a bad market address", () => {
+    const r = parseBlinkTradeInput({ account: ACCOUNT, market: "zzz", side: "yes", amount: "5" });
+    assert.equal(r.ok, false);
+    if (!r.ok) assert.match(r.error, /market/);
+  });
+
+  it("rejects an unknown side", () => {
+    const r = parseBlinkTradeInput({ account: ACCOUNT, market: MARKET, side: "maybe", amount: "5" });
+    assert.equal(r.ok, false);
+    if (!r.ok) assert.match(r.error, /side/);
+  });
+
+  it("rejects zero, negative and non-numeric amounts", () => {
+    for (const amount of ["0", "-3", "abc", "", "NaN"]) {
+      const r = parseBlinkTradeInput({ account: ACCOUNT, market: MARKET, side: "yes", amount });
+      assert.equal(r.ok, false, `amount ${JSON.stringify(amount)} should be rejected`);
+    }
+  });
+
+  it(`rejects amounts below ${BLINK_MIN_MUSDC} and above ${BLINK_MAX_MUSDC} mUSDC`, () => {
+    for (const amount of ["0.5", "1001", "99999"]) {
+      const r = parseBlinkTradeInput({ account: ACCOUNT, market: MARKET, side: "yes", amount });
+      assert.equal(r.ok, false, `amount ${amount} should be rejected`);
+    }
+    for (const amount of ["1", "1000"]) {
+      const r = parseBlinkTradeInput({ account: ACCOUNT, market: MARKET, side: "yes", amount });
+      assert.equal(r.ok, true, `amount ${amount} should be accepted`);
+    }
+  });
+});
+
+describe("buildActionsGetResponse", () => {
+  it("lists one action per live market with side + amount params", () => {
+    const markets = [fakeMarket(), fakeMarket({ marketPda: Keypair.generate().publicKey.toBase58(), asset: "BTC", strike: 90000 })];
+    const res = buildActionsGetResponse(markets, "https://strikepulse.vercel.app");
+    assert.equal(res.title, "StrikePulse — Buy YES / NO (devnet)");
+    assert.ok(res.icon.startsWith("https://strikepulse.vercel.app/"));
+    assert.ok(res.label.length > 0);
+    assert.equal(res.links?.actions.length, 2);
+    for (const a of res.links?.actions ?? []) {
+      assert.ok(a.href.includes("/api/actions/trade?market="));
+      assert.ok(a.href.includes("side={side}"));
+      assert.ok(a.href.includes("amount={amount}"));
+      const names = (a.parameters ?? []).map((p) => p.name);
+      assert.deepEqual(names, ["side", "amount"]);
+      const side = (a.parameters ?? []).find((p) => p.name === "side");
+      assert.equal(side?.type, "select");
+      assert.deepEqual(side?.options?.map((o) => o.value), ["yes", "no"]);
+      const amount = (a.parameters ?? []).find((p) => p.name === "amount");
+      assert.equal(amount?.type, "number");
+      assert.equal(amount?.min, BLINK_MIN_MUSDC);
+      assert.equal(amount?.max, BLINK_MAX_MUSDC);
+    }
+  });
+
+  it("returns an empty action list when no markets are live", () => {
+    const res = buildActionsGetResponse([], "https://strikepulse.vercel.app");
+    assert.equal(res.links?.actions.length, 0);
+  });
+});
+
+describe("buildMarketActionsResponse", () => {
+  it("offers separate Buy YES / Buy NO actions with the side fixed in the href", () => {
+    const res = buildMarketActionsResponse(fakeMarket(), "https://strikepulse.vercel.app");
+    assert.equal(res.links?.actions.length, 2);
+    assert.ok(res.links?.actions[0].href.includes("side=yes&amount={amount}"));
+    assert.ok(res.links?.actions[1].href.includes("side=no&amount={amount}"));
+    assert.equal(res.disabled, false);
+  });
+
+  it("marks resolved / expired markets disabled", () => {
+    const resolved = buildMarketActionsResponse(
+      fakeMarket({ resolved: true, winner: "yes", price: 1 }),
+      "https://strikepulse.vercel.app",
+    );
+    assert.equal(resolved.disabled, true);
+    const expired = buildMarketActionsResponse(
+      fakeMarket({ expired: true, secondsLeft: 0 }),
+      "https://strikepulse.vercel.app",
+    );
+    assert.equal(expired.disabled, true);
+  });
+});
+
+describe("buildBlinkSwapTransaction (live devnet, read-only)", () => {
+  it("builds a valid unsigned pm-AMM swap tx for a live market", async (t) => {
+    let live;
+    try {
+      live = await fetchLiveBlinkMarkets();
+    } catch {
+      t.skip("devnet RPC unreachable");
+      return;
+    }
+    if (live.length === 0) {
+      t.skip("no live StrikePulse market on devnet right now");
+      return;
+    }
+    const market = live[0];
+    const parsed = parseBlinkTradeInput({
+      account: Keypair.generate().publicKey.toBase58(),
+      market: market.marketPda,
+      side: "yes",
+      amount: "1",
+    });
+    assert.equal(parsed.ok, true);
+    if (!parsed.ok) return;
+    const result = await buildBlinkSwapTransaction(parsed.value);
+    assert.equal(result.market.marketPda, market.marketPda);
+    assert.equal(result.side, "yes");
+    assert.equal(result.amountMicro, 1_000_000);
+    assert.ok(result.expectedOutMicro > 0, "quote must promise output");
+    assert.ok(result.minOutputMicro > 0 && result.minOutputMicro <= result.expectedOutMicro);
+    assert.match(result.message, /Buy ≈ .* YES in /);
+
+    // The base64 transaction must deserialize, carry the caller as fee
+    // payer, stay UNSIGNED, and contain the real pm-AMM swap instruction.
+    const tx = Transaction.from(Buffer.from(result.transaction, "base64"));
+    assert.equal(tx.feePayer?.toBase58(), parsed.value.account.toBase58());
+    assert.equal(tx.signatures.length, 1, "one fee-payer slot, unsigned");
+    assert.equal(tx.signatures[0].signature, null, "must be unsigned");
+    assert.ok(tx.recentBlockhash, "needs a recent blockhash");
+    assert.ok(tx.instructions.length >= 2, "compute budget + swap at minimum");
+    assert.ok(tx.instructions[0].programId.equals(ComputeBudgetProgram.programId));
+    assert.ok(
+      tx.instructions.some((ix) => ix.programId.equals(new PublicKey(PREDICT_PROGRAM_ID))),
+      "must include the pm-AMM swap instruction",
+    );
+  });
+
+  it("rejects a trade for an unknown market", async (t) => {
+    const parsed = parseBlinkTradeInput({
+      account: Keypair.generate().publicKey.toBase58(),
+      market: Keypair.generate().publicKey.toBase58(),
+      side: "yes",
+      amount: "1",
+    });
+    assert.equal(parsed.ok, true);
+    if (!parsed.ok) return;
+    try {
+      await buildBlinkSwapTransaction(parsed.value);
+      assert.fail("should have thrown for an unknown market");
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      if (/fetch failed|ECONN|ENOTFOUND|ETIMEDOUT|socket|network|429|rate limit/i.test(msg)) {
+        t.skip("devnet RPC unreachable");
+        return;
+      }
+      assert.match(msg, /market not found/);
+    }
+  });
+});
