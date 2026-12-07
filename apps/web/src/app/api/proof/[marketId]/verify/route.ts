@@ -12,9 +12,19 @@
  * PARTIAL when the fields match but no VAA was recorded; MISMATCH on any
  * differing comparable field.
  *
+ * Ronde 6: the recorded values no longer have to come from the query
+ * string. A bare call (`GET /api/proof/<id>/verify`) now loads the stored
+ * proof (`proofs/<id>.json`) server-side via lib/verify-input — a judge
+ * cannot paste an 844-char VAA through a URL tool, so before this fix the
+ * bare endpoint answered 400 with "feedId, publishTime, rawPrice and expo
+ * are required" even though the VAA was recorded in the proof. Explicit
+ * query params still win when all four are present and valid. Push-based
+ * proofs are not exact-verified (same honesty rule as lib/ssr-verify:
+ * a push price can lag Hermes, so an exact-timestamp comparison could
+ * produce an unfair MISMATCH).
+ *
  * Without PYTH_API_KEY on the server the route answers 503 honestly
- * instead of faking a result. Query params carry the recorded values (the
- * proof page already has them); marketId in the path is namespacing only.
+ * instead of faking a result.
  */
 import { NextResponse } from "next/server";
 import {
@@ -22,30 +32,41 @@ import {
   hermesPriceUrl,
   parseHermesPriceResponse,
 } from "@/lib/verify-hermes";
+import { resolveVerifyInput } from "@/lib/verify-input";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(req: Request) {
+export async function GET(req: Request, { params }: { params: { marketId: string } }) {
   const url = new URL(req.url);
-  const feedId = url.searchParams.get("feedId") ?? "";
-  const publishTime = Number(url.searchParams.get("publishTime"));
-  const rawPrice = url.searchParams.get("rawPrice") ?? "";
-  const expo = Number(url.searchParams.get("expo"));
+  const marketId = Number(params.marketId);
   const vaaParam = url.searchParams.get("vaa");
-  const vaa = vaaParam ? vaaParam : undefined;
-  if (
-    !/^[0-9a-f]{64}$/.test(feedId) ||
-    !Number.isFinite(publishTime) ||
-    publishTime <= 0 ||
-    rawPrice === "" ||
-    !Number.isFinite(expo)
-  ) {
+  const resolved = await resolveVerifyInput(marketId, {
+    feedId: url.searchParams.get("feedId") ?? "",
+    publishTime: Number(url.searchParams.get("publishTime")),
+    rawPrice: url.searchParams.get("rawPrice") ?? "",
+    expo: Number(url.searchParams.get("expo")),
+    ...(vaaParam ? { vaa: vaaParam } : {}),
+  });
+  if (!resolved.ok) {
+    if (resolved.reason === "push-proof") {
+      return NextResponse.json(
+        {
+          error:
+            "this proof is onchain-push, not Hermes: an exact-timestamp Hermes comparison does not apply — see the proof page for its re-verification steps",
+        },
+        { status: 400 },
+      );
+    }
     return NextResponse.json(
-      { error: "feedId, publishTime, rawPrice and expo are required" },
+      {
+        error:
+          "feedId, publishTime, rawPrice and expo are required (as query params, or recorded in the stored proof for this market)",
+      },
       { status: 400 },
     );
   }
+  const { feedId, publishTime, rawPrice, expo, vaa } = resolved.input;
   const apiKey = process.env.PYTH_API_KEY;
   if (!apiKey) {
     return NextResponse.json(
