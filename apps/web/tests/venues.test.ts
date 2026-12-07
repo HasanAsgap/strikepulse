@@ -182,7 +182,9 @@ describe("readOnChainPrice with a mocked connection (oracle route input)", () =>
     const proof = await readOnChainPrice("SOL", mock);
     assert.equal(proof.source, "onchain-push");
     assert.equal(proof.asset, "SOL");
-    assert.equal(proof.price, 71.21);
+    // 7_121_000_000 * 10^-8 is 71.21000000000001 in binary floating point,
+    // not exactly 71.21 — compare with tolerance, like any float price.
+    assert.ok(Math.abs(proof.price - 71.21) < 1e-9, `price ${proof.price} ≈ 71.21`);
     assert.equal(proof.conf, 0.05);
     assert.equal(proof.publishTime, 1_796_342_400);
     assert.equal(proof.account, "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE");
