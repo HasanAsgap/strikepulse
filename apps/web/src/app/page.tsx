@@ -5,6 +5,7 @@ import type { ListedMarket } from "@/lib/markets";
 import { splitMarkets } from "@/lib/markets";
 import MarketsList from "@/components/MarketsList";
 import BurnerBar from "@/components/BurnerBar";
+import LiquidationsFeed from "@/components/LiquidationsFeed";
 
 /**
  * Homepage — server-rendered stats + latest resolved proofs.
@@ -146,6 +147,19 @@ export default async function Home() {
           <MarketsList initialMarkets={error ? undefined : markets} />
         </section>
 
+        <section className="mt-10">
+          <h2 className="text-xl font-semibold">Perps liquidations — live feed</h2>
+          <p className="mt-1 text-sm text-zinc-500">
+            Real CEX perps liquidations for SOL / BTC / ETH (mainnet read-only
+            reference — the demo itself runs on devnet). Source: OKX, with
+            Binance as fallback; cached persistently so the feed survives a
+            source outage.
+          </p>
+          <div className="mt-4">
+            <LiquidationsFeed />
+          </div>
+        </section>
+
         <section className="mt-12 rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
           <h2 className="text-xl font-semibold">How it works</h2>
           <ol className="mt-4 list-decimal space-y-2 pl-5 text-zinc-300">
@@ -153,6 +167,7 @@ export default async function Home() {
             <li>Trade YES/NO with mUSDC. Your worst case is the stake you put in.</li>
             <li>At expiry, the Pyth Hermes auto-resolver fetches the official price proof and resolves the market on-chain.</li>
             <li>Winners claim with one click. The audit proof is public in the UI.</li>
+            <li>Trade from any wallet via a Blink: the Solana Action at <code>/api/actions/trade</code> builds a real devnet pm-AMM swap for your wallet (Phantom / Solflare) to sign.</li>
           </ol>
           <p className="mt-6 text-sm text-zinc-500">
             Devnet only. Program ID GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y (identical on
