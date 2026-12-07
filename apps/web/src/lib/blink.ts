@@ -1,0 +1,341 @@
+/**
+ * StrikePulse Blink (Solana Actions) — buy YES/NO in a live market from any
+ * Solana wallet (Phantom / Solflare) as a Blink card.
+ *
+ * One real action, no mocks: POST builds an UNSIGNED pm-AMM swap transaction
+ * (devnet) with the caller's account as fee payer — the exact same
+ * instructions `client.send.swap` sends from TradePanel (compute-budget
+ * pre-instruction, ATA creation pre-instructions for YES/NO/collateral +
+ * protocol-DAO + market-creator fee ATAs, then the swap instruction) — but
+ * assembled, NOT signed and NOT sent. The wallet signs it, so the trade is a
+ * genuine on-chain swap the moment the user approves the Blink.
+ *
+ * No new dependencies: @solana/web3.js + @solana/spl-token + @pm-amm/sdk
+ * only. The @solana/actions package is intentionally NOT used.
+ *
+ * Spec: https://solana.com/docs/advanced/actions (ActionGetResponse /
+ * ActionPostResponse). The GET response lists the live markets; each action
+ * href carries `{side}` and `{amount}` template params the wallet fills in.
+ */
+
+import {
+  ComputeBudgetProgram,
+  Connection,
+  PublicKey,
+  Transaction,
+  type TransactionInstruction,
+} from "@solana/web3.js";
+import {
+  createAssociatedTokenAccountInstruction,
+  getAssociatedTokenAddress,
+} from "@solana/spl-token";
+import { PROTOCOL_DAO, type SwapDirection } from "@pm-amm/sdk";
+import { getConnection, readOnlyClient } from "./client";
+import { CLUSTER } from "./config";
+import {
+  isStrikePulseMarket,
+  toListedMarket,
+  type ListedMarket,
+} from "./markets";
+import { marketState, minOutput, quoteSwap } from "./pm-amm-helpers";
+
+/** Human mUSDC per Blink trade: 1–1000 (TradePanel default is 5). */
+export const BLINK_MIN_MUSDC = 1;
+export const BLINK_MAX_MUSDC = 1000;
+export const BLINK_DEFAULT_MUSDC = 5;
+/** How many live markets the GET response advertises. */
+export const BLINK_MAX_MARKETS = 3;
+/** Raw 6-dp micro-units per 1 mUSDC. */
+export const MICRO = 1_000_000;
+/** CU.HEAVY in @pm-amm/sdk — the same compute budget send.swap uses. */
+export const HEAVY_COMPUTE_UNITS = 1_400_000;
+
+export type BlinkSide = "yes" | "no";
+
+/** Raw trade request: query params (preferred) or POST body fields. */
+export interface BlinkTradeRequest {
+  account: string;
+  market: string;
+  side: string;
+  amount: string | number;
+}
+
+export interface BlinkTradeParsed {
+  account: PublicKey;
+  market: PublicKey;
+  side: BlinkSide;
+  amountMusdc: number;
+  amountMicro: number;
+}
+
+/**
+ * Validate a Blink trade request. Pure — no RPC. Returns the first problem
+ * found so the route can answer 400 with a human-readable message.
+ */
+export function parseBlinkTradeInput(
+  raw: BlinkTradeRequest,
+): { ok: true; value: BlinkTradeParsed } | { ok: false; error: string } {
+  let account: PublicKey;
+  try {
+    account = new PublicKey(raw.account);
+  } catch {
+    return { ok: false, error: "invalid account address" };
+  }
+  let market: PublicKey;
+  try {
+    market = new PublicKey(raw.market);
+  } catch {
+    return { ok: false, error: "invalid market address" };
+  }
+  const side = String(raw.side ?? "").toLowerCase();
+  if (side !== "yes" && side !== "no") {
+    return { ok: false, error: 'side must be "yes" or "no"' };
+  }
+  const amountMusdc = Number(raw.amount);
+  if (!Number.isFinite(amountMusdc) || amountMusdc <= 0) {
+    return { ok: false, error: "amount must be a positive number (mUSDC)" };
+  }
+  if (amountMusdc < BLINK_MIN_MUSDC) {
+    return { ok: false, error: `amount must be at least ${BLINK_MIN_MUSDC} mUSDC` };
+  }
+  if (amountMusdc > BLINK_MAX_MUSDC) {
+    return { ok: false, error: `amount must be at most ${BLINK_MAX_MUSDC} mUSDC` };
+  }
+  const amountMicro = Math.round(amountMusdc * MICRO);
+  if (amountMicro <= 0) {
+    return { ok: false, error: "amount is too small" };
+  }
+  return { ok: true, value: { account, market, side, amountMusdc, amountMicro } };
+}
+
+/**
+ * Live StrikePulse markets (unresolved, unexpired), soonest-expiring first.
+ * Same chain read + filter as GET /api/markets.
+ */
+export async function fetchLiveBlinkMarkets(
+  connection?: Connection,
+): Promise<ListedMarket[]> {
+  const client = readOnlyClient(connection);
+  const all = await client.fetchAllMarkets(443);
+  const builder = process.env.NEXT_PUBLIC_BUILDER_PUBKEY ?? "";
+  return all
+    .filter(({ account }) => isStrikePulseMarket(account, builder || undefined))
+    .map(({ publicKey, account }) =>
+      toListedMarket(account, publicKey.toBase58(), account.marketId.toNumber()),
+    )
+    .filter((m): m is ListedMarket => m !== null)
+    .filter((m) => !m.resolved && !m.expired)
+    .sort((a, b) => a.endTs - b.endTs);
+}
+
+export interface BlinkSwapResult {
+  /** Unsigned transaction, base64 — the wallet signs and sends it. */
+  transaction: string;
+  market: ListedMarket;
+  side: BlinkSide;
+  amountMicro: number;
+  expectedOutMicro: number;
+  minOutputMicro: number;
+  message: string;
+}
+
+/**
+ * Build the real unsigned pm-AMM swap transaction for a Blink POST.
+ *
+ * Mirrors `send.swap` exactly (same pre-instructions, same compute budget,
+ * same quote/minOutput math) except nothing is signed or sent: fee payer is
+ * the caller's account and the serialized transaction is returned for the
+ * wallet to sign. Throws on unknown / non-StrikePulse / expired / resolved
+ * markets — those are user errors the route answers with 400.
+ */
+export async function buildBlinkSwapTransaction(
+  input: BlinkTradeParsed,
+  connection?: Connection,
+): Promise<BlinkSwapResult> {
+  const conn = connection ?? getConnection();
+  const client = readOnlyClient(conn);
+  const marketPda = input.market;
+  const signer = input.account;
+
+  const m = await client.fetchMarket(marketPda);
+  if (!m) throw new Error(`market not found: ${marketPda.toBase58()}`);
+  const listed = toListedMarket(m, marketPda.toBase58(), m.marketId.toNumber());
+  if (!listed) throw new Error("not a StrikePulse market");
+  const st = marketState(m);
+  if (st.resolved) throw new Error("market already resolved: no swaps");
+  if (st.expired) throw new Error("market expired: no swaps");
+
+  const direction: SwapDirection = input.side === "yes" ? "usdcToYes" : "usdcToNo";
+  const quote = quoteSwap(m, direction, input.amountMicro);
+  const minOut = minOutput(quote);
+
+  // Pre-instructions, exactly like send.swap: create the signer's YES / NO /
+  // collateral ATAs when missing, plus the protocol-DAO and market-creator
+  // fee ATAs (off-curve owners) when missing.
+  const pre: TransactionInstruction[] = [];
+  const ensureAta = async (
+    owner: PublicKey,
+    mint: PublicKey,
+    allowOwnerOffCurve: boolean,
+  ): Promise<void> => {
+    const ata = await getAssociatedTokenAddress(mint, owner, allowOwnerOffCurve);
+    const info = await conn.getAccountInfo(ata);
+    if (!info) {
+      pre.push(createAssociatedTokenAccountInstruction(signer, ata, owner, mint));
+    }
+  };
+  const collateralMint = m.collateralMint;
+  for (const mint of [client.yesMint(marketPda), client.noMint(marketPda), collateralMint]) {
+    await ensureAta(signer, mint, false);
+  }
+  await ensureAta(PROTOCOL_DAO, collateralMint, true);
+  if (!m.authority.equals(signer)) {
+    await ensureAta(m.authority, collateralMint, true);
+  }
+
+  const swapIx = await client.ix.swap({
+    signer,
+    market: marketPda,
+    direction,
+    amountIn: input.amountMicro,
+    minOutput: minOut,
+    creatorAuthority: m.authority,
+    collateralMint,
+  });
+
+  const tx = new Transaction().add(
+    ComputeBudgetProgram.setComputeUnitLimit({ units: HEAVY_COMPUTE_UNITS }),
+    ...pre,
+    swapIx,
+  );
+  tx.feePayer = signer;
+  tx.recentBlockhash = (await conn.getLatestBlockhash()).blockhash;
+  const transaction = tx
+    .serialize({ requireAllSignatures: false, verifySignatures: false })
+    .toString("base64");
+
+  const message =
+    `Buy ≈ ${(quote.out / MICRO).toFixed(2)} ${input.side.toUpperCase()} in ` +
+    `${listed.asset} > ${listed.strike} for ${input.amountMusdc} mUSDC ` +
+    `(${CLUSTER}, pm-AMM — max loss is your stake)`;
+  return {
+    transaction,
+    market: listed,
+    side: input.side,
+    amountMicro: input.amountMicro,
+    expectedOutMicro: quote.out,
+    minOutputMicro: minOut,
+    message,
+  };
+}
+
+// ---- Solana Actions response shapes (spec, no @solana/actions dep) --------
+
+export interface ActionParameter {
+  name: string;
+  label?: string;
+  required?: boolean;
+  type?: "text" | "number" | "select";
+  min?: number;
+  max?: number;
+  options?: { label: string; value: string }[];
+}
+
+export interface BlinkAction {
+  label: string;
+  href: string;
+  parameters?: ActionParameter[];
+}
+
+export interface ActionGetResponse {
+  icon: string;
+  title: string;
+  description: string;
+  label: string;
+  disabled?: boolean;
+  links?: { actions: BlinkAction[] };
+}
+
+function tradeHref(baseUrl: string, marketPda: string, side: BlinkSide | "{side}"): string {
+  return `${baseUrl}/api/actions/trade?market=${marketPda}&side=${side}&amount={amount}`;
+}
+
+function sideParameter(): ActionParameter {
+  return {
+    name: "side",
+    label: "Side",
+    required: true,
+    type: "select",
+    options: [
+      { label: "YES", value: "yes" },
+      { label: "NO", value: "no" },
+    ],
+  };
+}
+
+function amountParameter(): ActionParameter {
+  return {
+    name: "amount",
+    label: "Amount (mUSDC)",
+    required: true,
+    type: "number",
+    min: BLINK_MIN_MUSDC,
+    max: BLINK_MAX_MUSDC,
+  };
+}
+
+function marketLabel(m: ListedMarket): string {
+  return `${m.asset} > ${m.strike} · ${(m.price * 100).toFixed(1)}% YES`;
+}
+
+/** GET response listing the live markets — one action per market. */
+export function buildActionsGetResponse(
+  markets: ListedMarket[],
+  baseUrl: string,
+): ActionGetResponse {
+  const base = baseUrl.replace(/\/$/, "");
+  return {
+    icon: `${base}/favicon.ico`,
+    title: "StrikePulse — Buy YES / NO (devnet)",
+    description:
+      "Trade a live price-strike market on Solana devnet with a real pm-AMM swap — no liquidation, max loss is your stake. Pick a market, a side and an amount; your wallet signs the swap.",
+    label: "Trade",
+    links: {
+      actions: markets.slice(0, BLINK_MAX_MARKETS).map((m) => ({
+        label: marketLabel(m),
+        href: tradeHref(base, m.marketPda, "{side}"),
+        parameters: [sideParameter(), amountParameter()],
+      })),
+    },
+  };
+}
+
+/** GET response for one market — separate Buy YES / Buy NO actions. */
+export function buildMarketActionsResponse(
+  market: ListedMarket,
+  baseUrl: string,
+  disabled = false,
+): ActionGetResponse {
+  const base = baseUrl.replace(/\/$/, "");
+  const state = market.resolved
+    ? `resolved ${market.winner?.toUpperCase()}`
+    : market.expired
+      ? "expired"
+      : `${Math.max(0, Math.floor(market.secondsLeft / 60))}m left`;
+  return {
+    icon: `${base}/favicon.ico`,
+    title: `StrikePulse — ${market.asset} > ${market.strike} (devnet)`,
+    description:
+      `Buy YES or NO in ${market.name} — ${(market.price * 100).toFixed(1)}% YES, ${state}. ` +
+      "A real pm-AMM swap on Solana devnet; your wallet signs it. Max loss is your stake.",
+    label: "Trade",
+    disabled: disabled || market.resolved || market.expired,
+    links: {
+      actions: (["yes", "no"] as BlinkSide[]).map((side) => ({
+        label: `Buy ${side.toUpperCase()} — ${marketLabel(market)}`,
+        href: tradeHref(base, market.marketPda, side),
+        parameters: [amountParameter()],
+      })),
+    },
+  };
+}
