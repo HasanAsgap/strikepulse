@@ -77,7 +77,7 @@ export async function GET(req: Request) {
   }
 }
 
-const USER_ERROR = /market not found|not a StrikePulse|expired|resolved|no swaps|amount|side|account|invalid/i;
+const USER_ERROR = /market not found|not a StrikePulse|expired|resolved|no swaps|quote promises no output|amount|side|account|invalid/i;
 
 export async function POST(req: Request) {
   const params = new URL(req.url).searchParams;
