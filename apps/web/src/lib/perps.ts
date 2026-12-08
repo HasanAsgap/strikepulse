@@ -138,6 +138,11 @@ async function fetchJson(
       "User-Agent": "StrikePulse/1.0 perps-feed",
     },
     signal: AbortSignal.timeout(timeoutMs),
+    // cache: "no-store" — Next.js 14 caches fetch() in the Data Cache by
+    // default, so without this the first OKX snapshot after deploy was
+    // served frozen forever (byte-identical mark price / funding / OI
+    // across fetches, only fetchedAt moving). Same guard as venues.ts.
+    cache: "no-store",
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return (await res.json()) as unknown;
