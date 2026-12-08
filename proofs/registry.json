@@ -1,12 +1,32 @@
 {
-  "updatedAt": "2026-12-08T01:08:23.157Z",
+  "updatedAt": "2026-12-08T01:45:23.862Z",
   "markets": [
     {
-      "marketId": 202454602387838,
-      "marketPda": "7b4hwXZzH6XLmHxGsvT6C25t6PoZPx7JCvJ91NJPxyRN",
+      "marketId": 97680881768924,
+      "marketPda": "ACu7H3cGS2cbEGALXdarmM2Ayzi2TD4CN24tG9YU4zue",
       "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
-      "name": "BTC > 46900.00 @ 2026-12-09T01:08:08Z",
-      "startTs": 1796692094,
+      "name": "BTC > 46900.00 @ 2026-12-09T01:44:45Z",
+      "startTs": 1796694294,
+      "endTs": 1796780685,
+      "resolved": false,
+      "winningSide": 0
+    },
+    {
+      "marketId": 122428540170934,
+      "marketPda": "8XyvtSLRjEHHySw1pyGpQjStKhaevkhxajrL7iqmjqDm",
+      "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
+      "name": "ETH > 1430.00 @ 2026-12-09T01:44:45Z",
+      "startTs": 1796694303,
+      "endTs": 1796780685,
+      "resolved": false,
+      "winningSide": 0
+    },
+    {
+      "marketId": 86758031266387,
+      "marketPda": "2eaNkqoQ9EnzQdo1FH7LgwN1z1SxcXvzfRBZPeePcgTb",
+      "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
+      "name": "SOL > 59.00 @ 2026-12-09T01:08:08Z",
+      "startTs": 1796692090,
       "endTs": 1796778488,
       "resolved": false,
       "winningSide": 0
@@ -22,12 +42,22 @@
       "winningSide": 0
     },
     {
-      "marketId": 86758031266387,
-      "marketPda": "2eaNkqoQ9EnzQdo1FH7LgwN1z1SxcXvzfRBZPeePcgTb",
+      "marketId": 202454602387838,
+      "marketPda": "7b4hwXZzH6XLmHxGsvT6C25t6PoZPx7JCvJ91NJPxyRN",
       "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
-      "name": "SOL > 59.00 @ 2026-12-09T01:08:08Z",
-      "startTs": 1796692090,
+      "name": "BTC > 46900.00 @ 2026-12-09T01:08:08Z",
+      "startTs": 1796692094,
       "endTs": 1796778488,
+      "resolved": false,
+      "winningSide": 0
+    },
+    {
+      "marketId": 110752547165777,
+      "marketPda": "BEnjg4ULHyKWhCLpjTKmjPJYVjzFwuZtT2jQY4LSBuTs",
+      "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
+      "name": "ETH > 1430.00 @ 2026-12-09T01:05:32Z",
+      "startTs": 1796691952,
+      "endTs": 1796778332,
       "resolved": false,
       "winningSide": 0
     },
@@ -52,31 +82,11 @@
       "winningSide": 0
     },
     {
-      "marketId": 110752547165777,
-      "marketPda": "BEnjg4ULHyKWhCLpjTKmjPJYVjzFwuZtT2jQY4LSBuTs",
-      "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
-      "name": "ETH > 1430.00 @ 2026-12-09T01:05:32Z",
-      "startTs": 1796691952,
-      "endTs": 1796778332,
-      "resolved": false,
-      "winningSide": 0
-    },
-    {
       "marketId": 93810797011436,
       "marketPda": "AhUELRYquhfLDJndG6A4W94etxx5bSfPcHnQbtsj39kP",
       "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
       "name": "SOL > 59.00 @ 2026-12-09T00:15:46Z",
       "startTs": 1796688955,
-      "endTs": 1796775346,
-      "resolved": false,
-      "winningSide": 0
-    },
-    {
-      "marketId": 17702064682601,
-      "marketPda": "6oaMDs4z9aEd2Vyw6ZQ3Qvy2zh3TSn4Y1roC9Xe9ukGJ",
-      "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
-      "name": "BTC > 47500.00 @ 2026-12-09T00:15:46Z",
-      "startTs": 1796688964,
       "endTs": 1796775346,
       "resolved": false,
       "winningSide": 0
@@ -92,12 +102,12 @@
       "winningSide": 0
     },
     {
-      "marketId": 117332854912984,
-      "marketPda": "9dYTPJv5JRwYVudHDDdcToq4sb9gaGyGmHkRXi1BM8j",
+      "marketId": 17702064682601,
+      "marketPda": "6oaMDs4z9aEd2Vyw6ZQ3Qvy2zh3TSn4Y1roC9Xe9ukGJ",
       "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
-      "name": "ETH > 1460.00 @ 2026-12-08T23:26:21Z",
-      "startTs": 1796685998,
-      "endTs": 1796772381,
+      "name": "BTC > 47500.00 @ 2026-12-09T00:15:46Z",
+      "startTs": 1796688964,
+      "endTs": 1796775346,
       "resolved": false,
       "winningSide": 0
     },
@@ -107,6 +117,16 @@
       "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
       "name": "SOL > 59.00 @ 2026-12-08T23:26:21Z",
       "startTs": 1796685985,
+      "endTs": 1796772381,
+      "resolved": false,
+      "winningSide": 0
+    },
+    {
+      "marketId": 117332854912984,
+      "marketPda": "9dYTPJv5JRwYVudHDDdcToq4sb9gaGyGmHkRXi1BM8j",
+      "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
+      "name": "ETH > 1460.00 @ 2026-12-08T23:26:21Z",
+      "startTs": 1796685998,
       "endTs": 1796772381,
       "resolved": false,
       "winningSide": 0
@@ -122,21 +142,21 @@
       "winningSide": 0
     },
     {
-      "marketId": 152139995635727,
-      "marketPda": "DHX6T577Y2rg2tBtqX3QAZ6DpJ5fR9LEMzY6mMg9ivEc",
-      "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
-      "name": "ETH > 1450.00 @ 2026-12-08T22:38:01Z",
-      "startTs": 1796683090,
-      "endTs": 1796769481,
-      "resolved": false,
-      "winningSide": 0
-    },
-    {
       "marketId": 51460926283534,
       "marketPda": "Gja9ZnoKdwBq2vJ5aaRaEC5kVsiuyzfEiqr4hDCm5D8Q",
       "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
       "name": "SOL > 59.00 @ 2026-12-08T22:38:01Z",
       "startTs": 1796683082,
+      "endTs": 1796769481,
+      "resolved": false,
+      "winningSide": 0
+    },
+    {
+      "marketId": 152139995635727,
+      "marketPda": "DHX6T577Y2rg2tBtqX3QAZ6DpJ5fR9LEMzY6mMg9ivEc",
+      "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
+      "name": "ETH > 1450.00 @ 2026-12-08T22:38:01Z",
+      "startTs": 1796683090,
       "endTs": 1796769481,
       "resolved": false,
       "winningSide": 0
@@ -148,6 +168,16 @@
       "name": "BTC > 47800.00 @ 2026-12-08T22:38:01Z",
       "startTs": 1796683086,
       "endTs": 1796769481,
+      "resolved": false,
+      "winningSide": 0
+    },
+    {
+      "marketId": 172637442623681,
+      "marketPda": "2Dp65paqgXn3fZG1gMw1SZdRJnRXvJrVjo9s6yj3LQ21",
+      "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
+      "name": "BTC > 47700.00 @ 2026-12-08T22:28:03Z",
+      "startTs": 1796682498,
+      "endTs": 1796768883,
       "resolved": false,
       "winningSide": 0
     },
@@ -167,16 +197,6 @@
       "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
       "name": "SOL > 59.00 @ 2026-12-08T22:28:03Z",
       "startTs": 1796682490,
-      "endTs": 1796768883,
-      "resolved": false,
-      "winningSide": 0
-    },
-    {
-      "marketId": 172637442623681,
-      "marketPda": "2Dp65paqgXn3fZG1gMw1SZdRJnRXvJrVjo9s6yj3LQ21",
-      "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
-      "name": "BTC > 47700.00 @ 2026-12-08T22:28:03Z",
-      "startTs": 1796682498,
       "endTs": 1796768883,
       "resolved": false,
       "winningSide": 0
@@ -222,6 +242,16 @@
       "winningSide": 0
     },
     {
+      "marketId": 211683119893009,
+      "marketPda": "B2U82ei8CqjJqvFD4vvmoEaqqNFj5XCz4NFfH1o7utNh",
+      "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
+      "name": "BTC > 47500.00 @ 2026-12-08T21:25:42Z",
+      "startTs": 1796678752,
+      "endTs": 1796765142,
+      "resolved": false,
+      "winningSide": 0
+    },
+    {
       "marketId": 119661620845438,
       "marketPda": "F5ieAtmVwg8WtSyL8HPr9zWK2hCY9KnJdhkxu7w8iXhB",
       "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
@@ -232,12 +262,12 @@
       "winningSide": 0
     },
     {
-      "marketId": 211683119893009,
-      "marketPda": "B2U82ei8CqjJqvFD4vvmoEaqqNFj5XCz4NFfH1o7utNh",
+      "marketId": 167003458958180,
+      "marketPda": "2TSvamShvNFv1B4p4AZSeke1m9hPBzBXFPcnwzvrzLuh",
       "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
-      "name": "BTC > 47500.00 @ 2026-12-08T21:25:42Z",
-      "startTs": 1796678752,
-      "endTs": 1796765142,
+      "name": "BTC > 47600.00 @ 2026-12-08T21:08:25Z",
+      "startTs": 1796677716,
+      "endTs": 1796764105,
       "resolved": false,
       "winningSide": 0
     },
@@ -262,12 +292,12 @@
       "winningSide": 0
     },
     {
-      "marketId": 167003458958180,
-      "marketPda": "2TSvamShvNFv1B4p4AZSeke1m9hPBzBXFPcnwzvrzLuh",
+      "marketId": 3751318603616,
+      "marketPda": "J9WdoaJS13ScrhNorahAZpHw84ENHwUB1HTEESQyQZaJ",
       "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
-      "name": "BTC > 47600.00 @ 2026-12-08T21:08:25Z",
-      "startTs": 1796677716,
-      "endTs": 1796764105,
+      "name": "SOL > 59.00 @ 2026-12-08T20:36:58Z",
+      "startTs": 1796675824,
+      "endTs": 1796762218,
       "resolved": false,
       "winningSide": 0
     },
@@ -292,21 +322,11 @@
       "winningSide": 0
     },
     {
-      "marketId": 3751318603616,
-      "marketPda": "J9WdoaJS13ScrhNorahAZpHw84ENHwUB1HTEESQyQZaJ",
+      "marketId": 52226942455316,
+      "marketPda": "2oiEXfkFy9Qw8aG8c9PyWGN9wGYKt7wVkfoXdrz7m4Ws",
       "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
-      "name": "SOL > 59.00 @ 2026-12-08T20:36:58Z",
-      "startTs": 1796675824,
-      "endTs": 1796762218,
-      "resolved": false,
-      "winningSide": 0
-    },
-    {
-      "marketId": 70330500481685,
-      "marketPda": "Cn4NDu3uLLmtnV2UMJVhFL9R4b65qY6okGtdvF5uA5aU",
-      "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
-      "name": "SOL > 60.00 @ 2026-12-08T19:10:45Z",
-      "startTs": 1796670652,
+      "name": "ETH > 1460.00 @ 2026-12-08T19:10:45Z",
+      "startTs": 1796670669,
       "endTs": 1796757045,
       "resolved": false,
       "winningSide": 0
@@ -322,22 +342,12 @@
       "winningSide": 0
     },
     {
-      "marketId": 52226942455316,
-      "marketPda": "2oiEXfkFy9Qw8aG8c9PyWGN9wGYKt7wVkfoXdrz7m4Ws",
+      "marketId": 70330500481685,
+      "marketPda": "Cn4NDu3uLLmtnV2UMJVhFL9R4b65qY6okGtdvF5uA5aU",
       "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
-      "name": "ETH > 1460.00 @ 2026-12-08T19:10:45Z",
-      "startTs": 1796670669,
+      "name": "SOL > 60.00 @ 2026-12-08T19:10:45Z",
+      "startTs": 1796670652,
       "endTs": 1796757045,
-      "resolved": false,
-      "winningSide": 0
-    },
-    {
-      "marketId": 39832372199388,
-      "marketPda": "DNZdaz845aABTWGpbY18R6KmMPYQSZKNwoZzGHcRLiAp",
-      "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
-      "name": "SOL > 60.00 @ 2026-12-08T18:05:02Z",
-      "startTs": 1796666705,
-      "endTs": 1796753102,
       "resolved": false,
       "winningSide": 0
     },
@@ -347,6 +357,16 @@
       "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
       "name": "ETH > 1450.00 @ 2026-12-08T18:05:02Z",
       "startTs": 1796666709,
+      "endTs": 1796753102,
+      "resolved": false,
+      "winningSide": 0
+    },
+    {
+      "marketId": 39832372199388,
+      "marketPda": "DNZdaz845aABTWGpbY18R6KmMPYQSZKNwoZzGHcRLiAp",
+      "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
+      "name": "SOL > 60.00 @ 2026-12-08T18:05:02Z",
+      "startTs": 1796666705,
       "endTs": 1796753102,
       "resolved": false,
       "winningSide": 0
@@ -392,11 +412,11 @@
       "winningSide": 0
     },
     {
-      "marketId": 61732610711623,
-      "marketPda": "GU6UwVXSr7C7UqjXRcwocosdbCHbU3sFwavag4viMpLi",
+      "marketId": 233332795041904,
+      "marketPda": "2yBmfTMuywBzmavpZ7sTU21SKrBXhmKcFa6ztTbvhwQc",
       "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
-      "name": "SOL > 61.00 @ 2026-12-08T16:05:18Z",
-      "startTs": 1796659520,
+      "name": "ETH > 1470.00 @ 2026-12-08T16:05:18Z",
+      "startTs": 1796659523,
       "endTs": 1796745918,
       "resolved": false,
       "winningSide": 0
@@ -412,11 +432,11 @@
       "winningSide": 0
     },
     {
-      "marketId": 233332795041904,
-      "marketPda": "2yBmfTMuywBzmavpZ7sTU21SKrBXhmKcFa6ztTbvhwQc",
+      "marketId": 61732610711623,
+      "marketPda": "GU6UwVXSr7C7UqjXRcwocosdbCHbU3sFwavag4viMpLi",
       "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
-      "name": "ETH > 1470.00 @ 2026-12-08T16:05:18Z",
-      "startTs": 1796659523,
+      "name": "SOL > 61.00 @ 2026-12-08T16:05:18Z",
+      "startTs": 1796659520,
       "endTs": 1796745918,
       "resolved": false,
       "winningSide": 0
@@ -432,21 +452,21 @@
       "winningSide": 0
     },
     {
-      "marketId": 65889844743040,
-      "marketPda": "78Uw1xYHvWRjw7UQPUN4SNvKHRxpGmoa4eaB1xtm1QRC",
-      "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
-      "name": "SOL > 61.00 @ 2026-12-08T15:02:57Z",
-      "startTs": 1796655780,
-      "endTs": 1796742177,
-      "resolved": false,
-      "winningSide": 0
-    },
-    {
       "marketId": 122529505102465,
       "marketPda": "B8qREHHxNU3V1FRzGCNpnP1PxPxKHYKeeJH7BnF7DTwd",
       "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
       "name": "BTC > 46700.00 @ 2026-12-08T15:02:57Z",
       "startTs": 1796655783,
+      "endTs": 1796742177,
+      "resolved": false,
+      "winningSide": 0
+    },
+    {
+      "marketId": 65889844743040,
+      "marketPda": "78Uw1xYHvWRjw7UQPUN4SNvKHRxpGmoa4eaB1xtm1QRC",
+      "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
+      "name": "SOL > 61.00 @ 2026-12-08T15:02:57Z",
+      "startTs": 1796655780,
       "endTs": 1796742177,
       "resolved": false,
       "winningSide": 0
@@ -482,6 +502,26 @@
       "winningSide": 0
     },
     {
+      "marketId": 117752303520669,
+      "marketPda": "BePxBDLcK6DHpjwBS4BByyty94hPwttNWq1YfRCBpnC9",
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW",
+      "name": "ETH > 1430.00 @ 2026-12-08T02:44:45Z",
+      "startTs": 1796694301,
+      "endTs": 1796697901,
+      "resolved": false,
+      "winningSide": 0
+    },
+    {
+      "marketId": 95949802752196,
+      "marketPda": "7rAEL4gckEFwwPbDfXk6vaduNWz3rvEePCwusb3ecEwB",
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW",
+      "name": "SOL > 59.00 @ 2026-12-08T02:44:45Z",
+      "startTs": 1796694289,
+      "endTs": 1796697889,
+      "resolved": false,
+      "winningSide": 0
+    },
+    {
       "marketId": 9855291427074,
       "marketPda": "EDWyVjAc559yL8QsBBGfnNtHRuSki84sfcJUwLwx1KbL",
       "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW",
@@ -492,14 +532,44 @@
       "winningSide": 0
     },
     {
+      "marketId": 184980882411625,
+      "marketPda": "BcK1bmRvgRxdSDpm4LZggLzcNDG5jwvdVqo6VF6H8mUU",
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW",
+      "name": "ETH > 1430.00 @ 2026-12-08T01:59:45Z",
+      "startTs": 1796694298,
+      "endTs": 1796695198,
+      "resolved": false,
+      "winningSide": 0
+    },
+    {
+      "marketId": 152532153968736,
+      "marketPda": "7jnrUaYDNXeSz8JT5982Guv3ZUGjtyaJPwwmzCgYWe9m",
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW",
+      "name": "BTC > 46900.00 @ 2026-12-08T01:59:45Z",
+      "startTs": 1796694292,
+      "endTs": 1796695192,
+      "resolved": false,
+      "winningSide": 0
+    },
+    {
+      "marketId": 217232752459710,
+      "marketPda": "6UCjciz63TcaAzqM2wPS7bpSLrYUky5mtEEuCCMBxbEM",
+      "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW",
+      "name": "SOL > 59.00 @ 2026-12-08T01:59:45Z",
+      "startTs": 1796694286,
+      "endTs": 1796695186,
+      "resolved": false,
+      "winningSide": 0
+    },
+    {
       "marketId": 121594703039030,
       "marketPda": "CdNtbqKqE7rz4y2Poy8DYwnKYVR6HxneArhiWZA845mg",
       "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW",
       "name": "ETH > 1430.00 @ 2026-12-08T01:20:32Z",
       "startTs": 1796691949,
       "endTs": 1796692849,
-      "resolved": false,
-      "winningSide": 0
+      "resolved": true,
+      "winningSide": 1
     },
     {
       "marketId": 244506150348020,
@@ -508,8 +578,8 @@
       "name": "BTC > 46800.00 @ 2026-12-08T01:20:32Z",
       "startTs": 1796691940,
       "endTs": 1796692840,
-      "resolved": false,
-      "winningSide": 0
+      "resolved": true,
+      "winningSide": 1
     },
     {
       "marketId": 205734821246691,
@@ -518,8 +588,8 @@
       "name": "SOL > 59.00 @ 2026-12-08T01:20:32Z",
       "startTs": 1796691934,
       "endTs": 1796692834,
-      "resolved": false,
-      "winningSide": 0
+      "resolved": true,
+      "winningSide": 1
     },
     {
       "marketId": 22476384814826,
@@ -528,8 +598,8 @@
       "name": "ETH > 1450.00 @ 2026-12-08T01:15:46Z",
       "startTs": 1796688971,
       "endTs": 1796692571,
-      "resolved": false,
-      "winningSide": 0
+      "resolved": true,
+      "winningSide": 2
     },
     {
       "marketId": 34560746197579,
@@ -538,8 +608,8 @@
       "name": "BTC > 47500.00 @ 2026-12-08T01:15:46Z",
       "startTs": 1796688962,
       "endTs": 1796692561,
-      "resolved": false,
-      "winningSide": 0
+      "resolved": true,
+      "winningSide": 2
     },
     {
       "marketId": 171068692938534,
@@ -548,8 +618,8 @@
       "name": "SOL > 59.00 @ 2026-12-08T01:15:46Z",
       "startTs": 1796688952,
       "endTs": 1796692552,
-      "resolved": false,
-      "winningSide": 0
+      "resolved": true,
+      "winningSide": 1
     },
     {
       "marketId": 13946606324441,
