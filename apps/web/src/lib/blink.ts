@@ -21,6 +21,17 @@
  * 404-ing favicon.ico), up to 5 live markets (was 3) — and only markets
  * that actually quote a payout at the default amount are listed — plus
  * amount presets and a friendly no-payout error instead of a raw throw.
+ *
+ * Ronde 10 RPC resilience: POST used to make ~8 sequential RPC calls to
+ * api.devnet.solana.com and any transient rate-limit (often an EMPTY error)
+ * failed the whole trade with a 502. Now (a) the five ATA existence checks
+ * are ONE batched getMultipleAccountsInfo call, and (b) every RPC-dependent
+ * step retries up to 4x — attempts 1–2 on the primary RPC, attempts 3–4 on
+ * the fallback RPC (devnet.rpcpool.com, Triton public pool, verified keyless
+ * 8 Des 2026) — retrying ONLY transient errors. Building a transaction is
+ * idempotent (nothing is signed or sent), so retrying is safe. User errors
+ * (unknown / non-StrikePulse / expired / resolved market, no payout, bad
+ * input) are never retried.
  */
 
 import {
@@ -35,8 +46,8 @@ import {
   getAssociatedTokenAddress,
 } from "@solana/spl-token";
 import { PROTOCOL_DAO, type MarketAccount, type SwapDirection } from "@pm-amm/sdk";
-import { getConnection, readOnlyClient } from "./client";
-import { CLUSTER } from "./config";
+import { getConnection, getFallbackConnection, readOnlyClient } from "./client";
+import { CLUSTER, RPC_FALLBACK_URL } from "./config";
 import {
   isStrikePulseMarket,
   toListedMarket,
@@ -58,6 +69,68 @@ export const BLINK_ICON_PATH = "/blink-icon.png";
 export const MICRO = 1_000_000;
 /** CU.HEAVY in @pm-amm/sdk — the same compute budget send.swap uses. */
 export const HEAVY_COMPUTE_UNITS = 1_400_000;
+/** Max attempts for an RPC-dependent Blink build/list (2× primary, 2× fallback). */
+export const BLINK_RPC_MAX_ATTEMPTS = 4;
+
+// ---- Ronde 10: transient-error classification + retry with fallback --------
+
+/**
+ * User errors — deterministic, never worth a retry. Checked FIRST so a
+ * message that happens to contain a transient-looking word (e.g. an amount
+ * error mentioning "network") still fails fast.
+ */
+const BLINK_USER_ERROR =
+  /market not found|not a StrikePulse market|market already resolved|market expired|no swaps|no payout|invalid|amount must|side must|account/i;
+
+/** Transient RPC failure signatures: rate-limit / network / empty error. */
+const BLINK_TRANSIENT_ERROR =
+  /429|rate.?limit|too many requests|fetch failed|ECONN|ENOTFOUND|ETIMEDOUT|EAI_AGAIN|EPIPE|socket hang up|network|timeout|timed out|502|503|504|failed to (get|fetch)|rpc request|blockhash not found|node is behind/i;
+
+/**
+ * True only for transient RPC failures that a retry (possibly on the
+ * fallback RPC) can fix. The devnet RPC's rate-limit often surfaces as an
+ * EMPTY error message — that counts as transient. Everything else
+ * (user errors, program errors, unknown deterministic failures) is false.
+ */
+export function isTransientRpcError(error: unknown): boolean {
+  const msg = error instanceof Error ? error.message : String(error ?? "");
+  if (BLINK_USER_ERROR.test(msg)) return false;
+  if (msg.trim() === "") return true;
+  return BLINK_TRANSIENT_ERROR.test(msg);
+}
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Run an RPC-dependent step with retry + fallback. Attempts 1–2 use the
+ * primary connection (backoff ~500ms then ~1000ms), attempts 3–4 use the
+ * fallback RPC (same backoff). Only transient errors are retried; a user
+ * error throws immediately. The step must be idempotent — Blink builds and
+ * market lists only read and assemble, never sign or send.
+ */
+async function withBlinkRpcRetry<T>(
+  fn: (conn: Connection) => Promise<T>,
+  primary: Connection,
+): Promise<T> {
+  // A caller-passed connection pointing at the fallback already has nowhere
+  // to fall back to — retry on it alone.
+  const fallback =
+    primary.rpcEndpoint === RPC_FALLBACK_URL ? primary : getFallbackConnection();
+  const attempts: Connection[] = [primary, primary, fallback, fallback];
+  const backoffsMs = [0, 500, 1000, 1000];
+  let lastError: unknown = new Error("Blink RPC retry exhausted without an attempt");
+  for (let i = 0; i < attempts.length; i++) {
+    if (i > 0) await sleep(backoffsMs[i]);
+    try {
+      return await fn(attempts[i]);
+    } catch (e) {
+      lastError = e;
+      if (!isTransientRpcError(e)) throw e;
+      if (i === attempts.length - 1) throw e;
+    }
+  }
+  throw lastError;
+}
 
 export type BlinkSide = "yes" | "no";
 
@@ -124,36 +197,40 @@ export function parseBlinkTradeInput(
  * quoteSwap is pure math on the already-fetched account (no extra RPC) and
  * throws on resolved/expired markets, so a market that cannot be traded
  * never reaches a wallet's Blink card in the first place.
+ * Ronde 10: the fetchAllMarkets read retries with fallback like POST does.
  */
 export async function fetchLiveBlinkMarkets(
   connection?: Connection,
 ): Promise<ListedMarket[]> {
-  const client = readOnlyClient(connection);
-  const all = await client.fetchAllMarkets(443);
-  const builder = process.env.NEXT_PUBLIC_BUILDER_PUBKEY ?? "";
-  const defaultMicro = BLINK_DEFAULT_MUSDC * MICRO;
-  const quotesAtDefault = (account: MarketAccount): boolean => {
-    try {
-      return (
-        quoteSwap(account, "usdcToYes", defaultMicro).out > 0 ||
-        quoteSwap(account, "usdcToNo", defaultMicro).out > 0
-      );
-    } catch {
-      return false;
-    }
-  };
-  return all
-    .filter(({ account }) => isStrikePulseMarket(account, builder || undefined))
-    .filter(({ account }) => quotesAtDefault(account))
-    .map(({ publicKey, account }) =>
-      toListedMarket(account, publicKey.toBase58(), account.marketId.toNumber()),
-    )
-    .filter((m): m is ListedMarket => m !== null)
-    .filter((m) => !m.resolved && !m.expired)
-    // A market minutes from expiry quotes ~0 (lEff collapses) — a Blink
-    // offering it would only 400 on POST. List markets with real time left.
-    .filter((m) => m.secondsLeft > 120)
-    .sort((a, b) => a.endTs - b.endTs);
+  const primary = connection ?? getConnection();
+  return withBlinkRpcRetry(async (conn) => {
+    const client = readOnlyClient(conn);
+    const all = await client.fetchAllMarkets(443);
+    const builder = process.env.NEXT_PUBLIC_BUILDER_PUBKEY ?? "";
+    const defaultMicro = BLINK_DEFAULT_MUSDC * MICRO;
+    const quotesAtDefault = (account: MarketAccount): boolean => {
+      try {
+        return (
+          quoteSwap(account, "usdcToYes", defaultMicro).out > 0 ||
+          quoteSwap(account, "usdcToNo", defaultMicro).out > 0
+        );
+      } catch {
+        return false;
+      }
+    };
+    return all
+      .filter(({ account }) => isStrikePulseMarket(account, builder || undefined))
+      .filter(({ account }) => quotesAtDefault(account))
+      .map(({ publicKey, account }) =>
+        toListedMarket(account, publicKey.toBase58(), account.marketId.toNumber()),
+      )
+      .filter((m): m is ListedMarket => m !== null)
+      .filter((m) => !m.resolved && !m.expired)
+      // A market minutes from expiry quotes ~0 (lEff collapses) — a Blink
+      // offering it would only 400 on POST. List markets with real time left.
+      .filter((m) => m.secondsLeft > 120)
+      .sort((a, b) => a.endTs - b.endTs);
+  }, primary);
 }
 
 export interface BlinkSwapResult {
@@ -175,12 +252,23 @@ export interface BlinkSwapResult {
  * the caller's account and the serialized transaction is returned for the
  * wallet to sign. Throws on unknown / non-StrikePulse / expired / resolved
  * markets — those are user errors the route answers with 400.
+ *
+ * Ronde 10: the whole build retries up to BLINK_RPC_MAX_ATTEMPTS times
+ * (primary, primary, fallback, fallback) on transient RPC errors only.
+ * Building is idempotent, so retrying is safe.
  */
 export async function buildBlinkSwapTransaction(
   input: BlinkTradeParsed,
   connection?: Connection,
 ): Promise<BlinkSwapResult> {
-  const conn = connection ?? getConnection();
+  const primary = connection ?? getConnection();
+  return withBlinkRpcRetry((conn) => buildBlinkSwapAttempt(input, conn), primary);
+}
+
+async function buildBlinkSwapAttempt(
+  input: BlinkTradeParsed,
+  conn: Connection,
+): Promise<BlinkSwapResult> {
   const client = readOnlyClient(conn);
   const marketPda = input.market;
   const signer = input.account;
@@ -210,26 +298,49 @@ export async function buildBlinkSwapTransaction(
   // Pre-instructions, exactly like send.swap: create the signer's YES / NO /
   // collateral ATAs when missing, plus the protocol-DAO and market-creator
   // fee ATAs (off-curve owners) when missing.
+  // Ronde 10: ONE batched getMultipleAccountsInfo for all five ATAs instead
+  // of five sequential getAccountInfo calls — fewer RPC round-trips, fewer
+  // chances for a transient rate-limit to kill the trade.
   const pre: TransactionInstruction[] = [];
-  const ensureAta = async (
-    owner: PublicKey,
-    mint: PublicKey,
-    allowOwnerOffCurve: boolean,
-  ): Promise<void> => {
-    const ata = await getAssociatedTokenAddress(mint, owner, allowOwnerOffCurve);
-    const info = await conn.getAccountInfo(ata);
-    if (!info) {
-      pre.push(createAssociatedTokenAccountInstruction(signer, ata, owner, mint));
-    }
-  };
   const collateralMint = m.collateralMint;
-  for (const mint of [client.yesMint(marketPda), client.noMint(marketPda), collateralMint]) {
-    await ensureAta(signer, mint, false);
-  }
-  await ensureAta(PROTOCOL_DAO, collateralMint, true);
+  const ataTargets: { owner: PublicKey; mint: PublicKey; allowOwnerOffCurve: boolean }[] = [
+    { owner: signer, mint: client.yesMint(marketPda), allowOwnerOffCurve: false },
+    { owner: signer, mint: client.noMint(marketPda), allowOwnerOffCurve: false },
+    { owner: signer, mint: collateralMint, allowOwnerOffCurve: false },
+    { owner: PROTOCOL_DAO, mint: collateralMint, allowOwnerOffCurve: true },
+  ];
   if (!m.authority.equals(signer)) {
-    await ensureAta(m.authority, collateralMint, true);
+    ataTargets.push({ owner: m.authority, mint: collateralMint, allowOwnerOffCurve: true });
   }
+  const ataAddresses = await Promise.all(
+    ataTargets.map((t) => getAssociatedTokenAddress(t.mint, t.owner, t.allowOwnerOffCurve)),
+  );
+  // Dedupe by address: when the signer IS the market authority, the
+  // authority collateral ATA is the signer's own collateral ATA.
+  const seenAta = new Set<string>();
+  const uniqTargets: { ata: PublicKey; owner: PublicKey; mint: PublicKey }[] = [];
+  ataTargets.forEach((t, i) => {
+    const key = ataAddresses[i].toBase58();
+    if (seenAta.has(key)) return;
+    seenAta.add(key);
+    uniqTargets.push({ ata: ataAddresses[i], owner: t.owner, mint: t.mint });
+  });
+  const ataInfos = await conn.getMultipleAccountsInfo(
+    uniqTargets.map((t) => t.ata),
+    "confirmed",
+  );
+  ataInfos.forEach((info, i) => {
+    if (!info) {
+      pre.push(
+        createAssociatedTokenAccountInstruction(
+          signer,
+          uniqTargets[i].ata,
+          uniqTargets[i].owner,
+          uniqTargets[i].mint,
+        ),
+      );
+    }
+  });
 
   const swapIx = await client.ix.swap({
     signer,
