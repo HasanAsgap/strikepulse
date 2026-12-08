@@ -72,10 +72,14 @@ export async function verifyProofServerSide(
     expo: String(recorded.expo),
   });
   if (recorded.vaa) params.set("vaa", recorded.vaa);
+  // Node 22: AbortSignal.timeout() does not reliably cancel the self-fetch
+  // (2 cancel tests fail) — use an explicit AbortController + timer instead.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetchImpl(`${base}/api/proof/${marketId}/verify?${params.toString()}`, {
       cache: "no-store",
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: controller.signal,
     });
     const body = (await res.json().catch(() => ({}))) as {
       verdict?: unknown;
@@ -109,5 +113,7 @@ export async function verifyProofServerSide(
           ? e.message
           : String(e);
     return { status: "unavailable", error: msg };
+  } finally {
+    clearTimeout(timer);
   }
 }
