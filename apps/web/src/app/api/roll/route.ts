@@ -43,14 +43,19 @@ export async function POST(req: Request) {
       const spot = await fetchSpotPrice(asset);
       const strike = roundStrike(asset, spot);
       for (const duration of ROLLING_DURATIONS) {
+        // Burn control (8 Dec 2026): 1h rolls SOL only (see worker/resolver.cjs).
+        if (duration === 3600 && asset !== "SOL") continue;
         // One live market per (asset, duration): match on asset + on-chain
         // duration (endTs - startTs), not on the name — the strike is
-        // re-rounded from spot each run.
+        // re-rounded from spot each run. Tolerance +/-300s, not exact
+        // `=== duration`: PDA 24h markets land 1-27s short of 86400, so
+        // the exact check never matched them and duplicates were created
+        // every run (see worker/resolver.cjs).
         const exists = live.some(({ account }) => {
           const parsed = decodeName(account.name).match(/^([A-Z]{3,4}) > /);
           return (
             parsed?.[1] === asset &&
-            account.endTs.toNumber() - account.startTs.toNumber() === duration
+            Math.abs(account.endTs.toNumber() - account.startTs.toNumber() - duration) <= 300
           );
         });
         if (exists) {
