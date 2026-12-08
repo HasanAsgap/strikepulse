@@ -26,7 +26,8 @@ export const ROLLING_ASSETS = ["SOL", "BTC", "ETH"] as const;
 export type RollingAsset = (typeof ROLLING_ASSETS)[number];
 
 /** Durations offered (seconds). On-chain minimum is 300. */
-export const ROLLING_DURATIONS = [900, 3600, 86400] as const;
+// 15m dropped 8 Dec 2026 — burn control (see worker/resolver.cjs).
+export const ROLLING_DURATIONS = [3600, 86400] as const;
 
 /** Seed liquidity (human mUSDC) the builder deposits per rolling market. */
 export const ROLLING_SEED_USDC = 20;
