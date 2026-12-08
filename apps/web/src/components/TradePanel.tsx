@@ -27,12 +27,26 @@ function fmt(n: number, d = 2): string {
   return n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 }
 
-export default function TradePanel({ market }: { market: ListedMarket }) {
+export default function TradePanel({
+  market,
+  amount: amountProp,
+  onAmountChange,
+}: {
+  market: ListedMarket;
+  /** Controlled trade amount (mUSDC in buy mode, tokens in sell mode). When
+   * the market page passes it, the payoff visualizer's stake follows the
+   * same input (ronde 11 P0 #3). Falls back to local state when omitted. */
+  amount?: string;
+  onAmountChange?: (v: string) => void;
+}) {
   const { connection } = useConnection();
   const { publicKey: walletPk, signTransaction, signAllTransactions } = useWallet();
   const burner = useBurner();
   const [account, setAccount] = useState<MarketAccount | null>(null);
-  const [amount, setAmount] = useState("5");
+  const [internalAmount, setInternalAmount] = useState("5");
+  const amount = amountProp ?? internalAmount;
+  const setAmount = onAmountChange ?? setInternalAmount;
+  const [mode, setMode] = useState<"buy" | "sell">("buy");
   const [side, setSide] = useState<"yes" | "no">("yes");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -66,7 +80,15 @@ export default function TradePanel({ market }: { market: ListedMarket }) {
 
   const st = account ? marketState(account) : null;
   const amountMicro = Math.round((Number(amount) || 0) * MICRO);
-  const direction: SwapDirection = side === "yes" ? "usdcToYes" : "usdcToNo";
+  const sideBal = side === "yes" ? yesBal : noBal;
+  const direction: SwapDirection =
+    mode === "buy"
+      ? side === "yes"
+        ? "usdcToYes"
+        : "usdcToNo"
+      : side === "yes"
+        ? "yesToUsdc"
+        : "noToUsdc";
   let quote: SwapQuote | null = null;
   try {
     quote = account && amountMicro > 0 && st && !st.expired && !st.resolved
@@ -96,7 +118,11 @@ export default function TradePanel({ market }: { market: ListedMarket }) {
       } else {
         throw new Error("no signer");
       }
-      setMsg(`Bought ${fmt(quote.out / MICRO)} ${side.toUpperCase()} for ${amount} mUSDC — ${sig.slice(0, 12)}…`);
+      setMsg(
+        mode === "buy"
+          ? `Bought ${fmt(quote.out / MICRO)} ${side.toUpperCase()} for ${amount} mUSDC — ${sig.slice(0, 12)}…`
+          : `Sold ${amount} ${side.toUpperCase()} for ≈ ${fmt(quote.out / MICRO)} mUSDC — ${sig.slice(0, 12)}…`,
+      );
       await load();
       await burner.refresh();
     } catch (e) {
@@ -145,10 +171,29 @@ export default function TradePanel({ market }: { market: ListedMarket }) {
       <p className="mt-1 text-sm text-zinc-400">
         Expires {new Date(market.endTs * 1000).toLocaleString()} ·{" "}
         {st.expired ? "expired" : `${Math.floor(st.secondsLeft / 60)}m left`} ·{" "}
-        {st.resolved ? `resolved ${st.winner?.toUpperCase()}` : "live"}
+        {st.resolved
+          ? `resolved ${st.winner?.toUpperCase()}`
+          : st.expired
+            ? "expired — awaiting resolution"
+            : "live"}
       </p>
 
       <div className="mt-4 grid grid-cols-2 gap-2">
+        <button
+          onClick={() => setMode("buy")}
+          className={`rounded-xl px-4 py-2 text-sm font-semibold ${mode === "buy" ? "bg-zinc-100 text-zinc-900" : "bg-zinc-800 text-zinc-300"}`}
+        >
+          Buy
+        </button>
+        <button
+          onClick={() => setMode("sell")}
+          className={`rounded-xl px-4 py-2 text-sm font-semibold ${mode === "sell" ? "bg-zinc-100 text-zinc-900" : "bg-zinc-800 text-zinc-300"}`}
+        >
+          Sell
+        </button>
+      </div>
+
+      <div className="mt-2 grid grid-cols-2 gap-2">
         <button
           onClick={() => setSide("yes")}
           className={`rounded-xl px-4 py-3 font-semibold ${side === "yes" ? "bg-emerald-600 text-white" : "bg-zinc-800 text-zinc-300"}`}
@@ -164,7 +209,7 @@ export default function TradePanel({ market }: { market: ListedMarket }) {
       </div>
 
       <label className="mt-4 block text-sm text-zinc-400">
-        Amount (mUSDC)
+        {mode === "buy" ? "Amount (mUSDC)" : `Amount (${side.toUpperCase()} tokens)`}
         <input
           value={amount}
           onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
@@ -172,9 +217,20 @@ export default function TradePanel({ market }: { market: ListedMarket }) {
           className="mt-1 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 text-lg text-white"
         />
       </label>
+      {mode === "sell" && (
+        <button
+          onClick={() => setAmount(String(sideBal))}
+          disabled={sideBal <= 0}
+          className="mt-1 text-xs text-emerald-400 underline disabled:opacity-40"
+        >
+          Max: {fmt(sideBal)} {side.toUpperCase()}
+        </button>
+      )}
       <p className="mt-2 text-sm text-zinc-400">
         {quote
-          ? `You receive ≈ ${fmt(quote.out / MICRO)} ${side.toUpperCase()} tokens (fee ${fmt(quote.fee / MICRO)} mUSDC). Max loss = your stake — no liquidation, no funding rate.`
+          ? mode === "buy"
+            ? `You receive ≈ ${fmt(quote.out / MICRO)} ${side.toUpperCase()} tokens (fee ${fmt(quote.fee / MICRO)} mUSDC). Max loss = your stake — no liquidation, no funding rate.`
+            : `You receive ≈ ${fmt(quote.out / MICRO)} mUSDC for ${amount} ${side.toUpperCase()} tokens (fee ${fmt(quote.fee / MICRO)} mUSDC).`
           : "Enter an amount to see the exact quote."}
       </p>
       <p className="mt-1 text-xs text-zinc-500">
@@ -184,10 +240,10 @@ export default function TradePanel({ market }: { market: ListedMarket }) {
       <div className="mt-4 flex gap-2">
         <button
           onClick={trade}
-          disabled={busy || !quote || st.expired || st.resolved}
+          disabled={busy || !quote || st.expired || st.resolved || (mode === "sell" && (Number(amount) || 0) > sideBal)}
           className="flex-1 rounded-xl bg-emerald-600 px-4 py-3 font-semibold text-white disabled:opacity-40"
         >
-          {busy ? "Working…" : `Buy ${side.toUpperCase()}`}
+          {busy ? "Working…" : mode === "buy" ? `Buy ${side.toUpperCase()}` : `Sell ${side.toUpperCase()}`}
         </button>
         {st.resolved && (
           <button
