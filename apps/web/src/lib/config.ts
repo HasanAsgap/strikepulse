@@ -28,6 +28,18 @@ export const RPC_URL =
     ? "https://api.mainnet-beta.solana.com"
     : "https://api.devnet.solana.com");
 
+// Ronde 10 — fallback RPC for Blink (POST /api/actions/trade resilience).
+// The devnet RPC sometimes rate-limits Vercel egress with an empty error
+// (intermittent 502 on POST). Verified keyless 8 Des 2026: Triton's public
+// devnet pool answers getHealth/getSlot/getAccountInfo/getLatestBlockhash
+// with ~1s latency. Primary stays api.devnet.solana.com — this is ONLY the
+// fallback tried after the primary fails transiently (see lib/blink.ts).
+export const RPC_FALLBACK_URL =
+  process.env.NEXT_PUBLIC_SOLANA_RPC_FALLBACK_URL ??
+  (CLUSTER === "mainnet"
+    ? "https://api.mainnet-beta.solana.com"
+    : "https://devnet.rpcpool.com");
+
 // Rolling market durations offered in the UI (seconds). On-chain minimum: 300.
 export const MARKET_DURATIONS = [900, 3600, 86400] as const;
 // JUP feed is configured in lib/pyth.ts but NOT in this list — no JUP market
