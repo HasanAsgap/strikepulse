@@ -1,0 +1,27 @@
+{
+  "marketId": 121242725065789,
+  "marketPda": "Dmq1LSCEhsZChMwRkZ3m5rLCSJZGAqdDcvC9r6shfSDK",
+  "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW",
+  "resolution": "legacy",
+  "name": "BTC > 47000.00 @ 2026-12-08T02:17:42Z",
+  "asset": "BTC",
+  "strike": 47000,
+  "endTs": 1796696270,
+  "side": "yes",
+  "pyth": {
+    "source": "hermes",
+    "asset": "BTC",
+    "feedId": "e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43",
+    "publishTime": 1796696270,
+    "price": 47203.029256300004,
+    "rawPrice": "4720302925630",
+    "expo": -8,
+    "conf": 14.3355245,
+    "vaa": "UE5BVQEAAAABJAEAAAABAwDw4sEUhWzte5lT9RXjknqDHJ3jduppw3ank90OYWS7BGb9s/asqcKdpZkRyf+lyvJ0Fj/cSKTxw88zh2e0p7lHAQExwOjpfRXtB0dnRq5z9xFY4L3qoaG4MWfORukcMxexhVDU1uXgHHk0qYZFmIoyVC1yH395NRPZP/CwVOtKK6CiAANkhTcE+D7OMjqX46tbHaI295wp76Hvh/pz0wqiUdGIQWFYHRKKEjg7tBf5Grf4KfKguIwAMMUj52e4RF+OKhZxAWsXaM4AAAAAABpQeXRobmV0UHl0aG5ldFB5dGhuZXRQeXRobmV0UHl0aAAAAAhd1DAYAEFVV1YAAAAACF3UMBgAAAAAzV/n/YKsXfmSY8ysjC82mGgh/eQBAFUA5i32yLSoX+GmfbRNwS3l2zMPesZrctxliv7fD0pBW0MAAARLB/qnPgAAAABVckZC////+AAAAABrF2jOAAAAAGsXaM0AAARHYcFX0AAAAACNs5wuDDdBtcR6Zsjf08sJQ20gBy9PF7yYxHzIwfaBsSMenI/1aImJJ6a4G4AYnLwsCmKsawXnq+6H63KTgwLGh71DYlbEw5vkEKvU6yjABK5zM4eMBbrAIOdNqN3aAj71YA6QfkzrLYFXZCRQrqyPkxD7OQ6Q7T/e+im92yO9oRqZZvb9pEGkCDZv9SSRdAPbrMoEYY167bGQzIgNhKsipK1HvnevKsqWXxDn1rdzJpO5cH8jtCF5BYfS88qa5z3wPa/5S0ua50q0vLAHeZti52BngH4YWRvCSehIa19wjcUfY8qTsMWvwjg5RAVF0/BD5L8+2g==",
+    "vaaEncoding": "base64",
+    "hermesUrl": "https://hermes.pyth.network/v2/updates/price/1796696270?ids[]=e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43&encoding=base64"
+  },
+  "resolveSignature": "qmjTpRbFNZpKKzmSdfUWq8Fs3osjGdzifficLkWaSp6RyQnbuGqXyzaM2V5gKzfXCi73zCYr2DtuaHQxp1FwvP5",
+  "resolvedAt": "2026-12-08T02:23:04.702Z",
+  "verify": "Verify: GET https://hermes.pyth.network/v2/updates/price/1796696270?ids[]=e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43&encoding=base64 — the returned price at publish_time 1796696270 must match pyth.price, and the VAA must match pyth.vaa."
+}
