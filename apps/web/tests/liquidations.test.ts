@@ -31,8 +31,10 @@ function stubResponse(payload: unknown): Response {
   } as unknown as Response;
 }
 
-function stubFetch(handler: (url: string) => Response | Promise<Response>): typeof fetch {
-  return (async (input: unknown) => handler(String(input))) as unknown as typeof fetch;
+function stubFetch(
+  handler: (url: string, init?: RequestInit) => Response | Promise<Response>,
+): typeof fetch {
+  return (async (input: unknown, init?: RequestInit) => handler(String(input), init)) as unknown as typeof fetch;
 }
 
 const OKX_SOL = {
@@ -87,6 +89,42 @@ describe("normalizeOkx", () => {
     assert.ok(Math.abs(longLiq.amountUsd - 13.34 * 59.1) < 0.01);
     assert.equal(shortLiq.side, "short");
     assert.ok(Math.abs(shortLiq.amountUsd - 5.93 * 59.1) < 0.01);
+  });
+
+  it("applies OKX ctVal: 100 BTC contracts @ $55,465 is 1 BTC = ~$55,465, not $5,546,500", () => {
+    const events = normalizeOkx(
+      {
+        code: "0",
+        data: [
+          {
+            uly: "BTC-USDT",
+            details: [{ bkPx: "55465", posSide: "long", side: "sell", sz: "100", ts: "1796680000000" }],
+          },
+        ],
+      },
+      "BTC",
+    );
+    assert.equal(events.length, 1);
+    // 100 contracts * 0.01 BTC/contract * $55,465 = $55,465.
+    assert.ok(Math.abs(events[0].amountUsd - 55465) < 0.01, `got ${events[0].amountUsd}`);
+  });
+
+  it("applies OKX ctVal: 10 ETH contracts @ $1,500 is 1 ETH = ~$1,500, not $15,000", () => {
+    const events = normalizeOkx(
+      {
+        code: "0",
+        data: [
+          {
+            uly: "ETH-USDT",
+            details: [{ bkPx: "1500", posSide: "short", side: "buy", sz: "10", ts: "1796680000000" }],
+          },
+        ],
+      },
+      "ETH",
+    );
+    assert.equal(events.length, 1);
+    // 10 contracts * 0.1 ETH/contract * $1,500 = $1,500.
+    assert.ok(Math.abs(events[0].amountUsd - 1500) < 0.01, `got ${events[0].amountUsd}`);
   });
 
   it("drops malformed rows and non-zero codes instead of fabricating", () => {
@@ -200,6 +238,28 @@ describe("getLiquidations", () => {
     assert.equal(stale.liquidations[0].venue, "OKX");
     assert.equal(stale.sources.okx.ok, false);
     assert.equal(stale.sources.binance.ok, false);
+  });
+
+  it("fetches live sources with cache: no-store so Next.js never serves a frozen feed", async () => {
+    const seen: Array<{ url: string; init?: RequestInit }> = [];
+    const fetchImpl = stubFetch((url, init) => {
+      seen.push({ url, init });
+      if (url.includes("okx.com")) {
+        const m = /uly=([A-Z]+)-USDT/.exec(url);
+        return stubResponse(okxStubFor(m ? m[1] : "SOL"));
+      }
+      if (url.includes("fapi.binance.com")) return stubResponse(BINANCE_SOL);
+      throw new Error(`unexpected url ${url}`);
+    });
+    const result = await getLiquidations({ fetchImpl });
+    assert.equal(result.stale, false);
+    const liveCalls = seen.filter(
+      (c) => c.url.includes("okx.com") || c.url.includes("fapi.binance.com"),
+    );
+    assert.ok(liveCalls.length >= 6, `expected >=6 live calls, got ${liveCalls.length}`);
+    for (const c of liveCalls) {
+      assert.equal(c.init?.cache, "no-store", c.url);
+    }
   });
 
   it("returns an empty list — never fabricated events — when both fail with no cache", async () => {
