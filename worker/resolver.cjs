@@ -59,7 +59,11 @@ const PRICE_UPDATE_V2_DISCRIMINATOR = "22f123639d7ef4cd";
 const DRY_RUN = process.env.STRIKEPULSE_DRY_RUN === "1";
 
 const ASSETS = ["SOL", "BTC", "ETH"];
-const DURATIONS = [900, 3600, 86400];
+// Burn control (8 Dec 2026): 15m dropped — it rolls 4x/hour per asset and
+// its rent (0.02 SOL/market) was the largest recurring drain after the
+// PDA-duplicate bug below. 1h is SOL-only (see roll loop); 24h stays
+// for all assets via PDA (3/day, 0.05 SOL each).
+const DURATIONS = [3600, 86400];
 const SEED_USDC = 20;
 const STRIKE_STEP = { SOL: 1, BTC: 100, ETH: 10 };
 const FEEDS = {
@@ -360,12 +364,22 @@ async function main() {
     const spot = spotInfo.price;
     const strike = roundStrike(asset, spot);
     for (const duration of DURATIONS) {
+      // Burn control (8 Dec 2026): 1h rolls SOL only. BTC/ETH 1h dropped
+      // so the 5 SOL top-up lasts to judging (15 Dec). 24h stays for all.
+      if (duration === 3600 && asset !== "SOL") continue;
+      // Tolerance, not exact `=== duration`: PDA 24h markets land with
+      // endTs-startTs 1-27s SHORT of 86400 (startTs is set on-chain when
+      // the tx lands, after endTs=now+86400 was computed), so the exact
+      // check never matched them and every run created 3 duplicate 24h
+      // markets at 0.05 SOL each (~1.8 SOL/hour; 281 live duplicates by
+      // 8 Dec 15:20 WIB). +/-300s matches real markets without confusing
+      // the 900/3600/86400 buckets (gaps are far larger than 300s).
       const live = ours.some(
         ({ account }) =>
           !account.resolved &&
           account.endTs.toNumber() > now &&
           decodeName(account.name).startsWith(`${asset} > `) &&
-          account.endTs.toNumber() - account.startTs.toNumber() === duration,
+          Math.abs(account.endTs.toNumber() - account.startTs.toNumber() - duration) <= 300,
       );
       if (live) continue;
       const end = now + duration;
