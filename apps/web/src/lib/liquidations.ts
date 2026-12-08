@@ -80,6 +80,22 @@ export interface LiquidationsResult {
 
 export const LIQUIDATION_ASSETS = ["SOL", "BTC", "ETH"] as const;
 
+/**
+ * OKX USDT-margined SWAP contract values (ctVal) — `sz` in the
+ * liquidation-orders response is a CONTRACT count, not base units.
+ * Verified against OKX public instrument data (8 Dec 2026):
+ * BTC-USDT-SWAP 0.01 BTC/contract, ETH-USDT-SWAP 0.1 ETH/contract,
+ * SOL-USDT-SWAP 1 SOL/contract. Without this multiplier BTC notional
+ * reads 100x too high (100 contracts = 1 BTC, not 100 BTC) and ETH 10x.
+ * Binance force orders quote executedQty in BASE units, so no multiplier
+ * applies there — only normalizeOkx uses this map.
+ */
+export const OKX_CT_VAL: Record<string, number> = {
+  BTC: 0.01,
+  ETH: 0.1,
+  SOL: 1,
+};
+
 const OKX_BASE = "https://www.okx.com/api/v5/public/liquidation-orders";
 const BINANCE_BASE = "https://fapi.binance.com/fapi/v1/allForceOrders";
 const CACHE_KEY = "strikepulse:liquidations";
@@ -127,6 +143,10 @@ async function fetchJson(
       Accept: "application/json",
       "User-Agent": "StrikePulse/1.0 liquidations-feed",
     },
+    // cache: "no-store" — without it Next.js 14 can serve the OKX/Binance
+    // response from the Data Cache and the feed freezes for hours while
+    // reporting stale: false. Same guard as venues.ts.
+    cache: "no-store",
     signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -135,7 +155,9 @@ async function fetchJson(
 
 /**
  * Normalize one OKX liquidation-orders response for a single underlying
- * (e.g. SOL-USDT). Real shape (verified 8 Dec 2026):
+ * (e.g. SOL-USDT). `sz` is a CONTRACT count: notional is
+ * sz * bkPx * ctVal (see OKX_CT_VAL), NOT sz * bkPx.
+ * Real shape (verified 8 Dec 2026):
  * {"code":"0","data":[{"uly":"SOL-USDT","details":[{"bkPx":"59.1",
  * "posSide":"long","side":"sell","sz":"13.34","ts":"1796679926054"}]}]}
  */
@@ -162,7 +184,7 @@ export function normalizeOkx(payload: unknown, asset: string): LiquidationEvent[
         venue: "OKX",
         asset,
         side,
-        amountUsd: size * price,
+        amountUsd: size * price * (OKX_CT_VAL[asset] ?? 1),
         price,
         time,
         source: "okx",
