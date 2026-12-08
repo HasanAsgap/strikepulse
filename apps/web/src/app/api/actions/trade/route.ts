@@ -15,23 +15,46 @@
  * Ronde 9: error paths never return a blank message — the devnet RPC
  * sometimes fails with an empty error (rate-limited egress), and a wallet
  * showing "" tells the user nothing, so the route says so explicitly.
+ *
+ * Ronde 11 P0 #2 — CORS: dial.to / Phantom / Solflare / X fetch this route
+ * cross-origin, so every response carries BLINK_CORS_HEADERS and OPTIONS
+ * answers the preflight with 204. The same headers are set at the edge in
+ * next.config.js (for /actions.json and /api/*); the route sets them too so
+ * the action responses are correct even if the config layer is bypassed.
+ * GET ?market= now reads through withBlinkRpcRetry (primary, primary,
+ * fallback, fallback) like the list + POST paths already did.
  */
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { PublicKey } from "@solana/web3.js";
 import {
+  BLINK_CORS_HEADERS,
   buildActionsGetResponse,
   buildBlinkSwapTransaction,
   buildMarketActionsResponse,
   fetchLiveBlinkMarkets,
   parseBlinkTradeInput,
+  withBlinkRpcRetry,
   type BlinkTradeRequest,
 } from "@/lib/blink";
-import { readOnlyClient } from "@/lib/client";
+import { getConnection, readOnlyClient } from "@/lib/client";
 import { toListedMarket } from "@/lib/markets";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+/** Wrap a JSON body with the Blink CORS headers. */
+function corsJson(body: unknown, init?: { status?: number }): NextResponse {
+  return NextResponse.json(body, {
+    status: init?.status,
+    headers: BLINK_CORS_HEADERS,
+  });
+}
+
+/** Preflight for cross-origin Blink clients (dial.to, wallets, X). */
+export async function OPTIONS() {
+  return new NextResponse(null, { status: 204, headers: BLINK_CORS_HEADERS });
+}
 
 function siteBase(): string {
   const host = headers().get("host");
@@ -54,27 +77,31 @@ export async function GET(req: Request) {
       try {
         pda = new PublicKey(marketParam);
       } catch {
-        return NextResponse.json({ message: "invalid market address" }, { status: 400 });
+        return corsJson({ message: "invalid market address" }, { status: 400 });
       }
-      const client = readOnlyClient();
-      const account = await client.fetchMarket(pda);
+      // Ronde 11: retry + fallback RPC, like the list path (fetchLiveBlinkMarkets)
+      // and POST (buildBlinkSwapTransaction) already do.
+      const account = await withBlinkRpcRetry(
+        (conn) => readOnlyClient(conn).fetchMarket(pda),
+        getConnection(),
+      );
       if (!account) {
-        return NextResponse.json({ message: "market not found" }, { status: 404 });
+        return corsJson({ message: "market not found" }, { status: 404 });
       }
       const listed = toListedMarket(account, pda.toBase58(), account.marketId.toNumber());
       if (!listed) {
-        return NextResponse.json({ message: "not a StrikePulse market" }, { status: 404 });
+        return corsJson({ message: "not a StrikePulse market" }, { status: 404 });
       }
-      return NextResponse.json(buildMarketActionsResponse(listed, base));
+      return corsJson(buildMarketActionsResponse(listed, base));
     }
     const live = await fetchLiveBlinkMarkets();
     if (live.length === 0) {
-      return NextResponse.json(
+      return corsJson(
         { message: "no live StrikePulse markets right now — check back soon" },
         { status: 404 },
       );
     }
-    return NextResponse.json(buildActionsGetResponse(live, base));
+    return corsJson(buildActionsGetResponse(live, base));
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     // The devnet RPC sometimes fails with an empty error — never answer
@@ -82,7 +109,7 @@ export async function GET(req: Request) {
     const detail = msg.trim()
       ? msg
       : "the devnet RPC did not answer — try again in a few seconds";
-    return NextResponse.json({ message: `could not load live markets: ${detail}` }, { status: 502 });
+    return corsJson({ message: `could not load live markets: ${detail}` }, { status: 502 });
   }
 }
 
@@ -104,11 +131,11 @@ export async function POST(req: Request) {
   };
   const parsed = parseBlinkTradeInput(raw);
   if (!parsed.ok) {
-    return NextResponse.json({ message: parsed.error }, { status: 400 });
+    return corsJson({ message: parsed.error }, { status: 400 });
   }
   try {
     const result = await buildBlinkSwapTransaction(parsed.value);
-    return NextResponse.json({
+    return corsJson({
       transaction: result.transaction,
       message: result.message,
     });
@@ -120,6 +147,6 @@ export async function POST(req: Request) {
       ? msg
       : "could not build the swap right now — the devnet RPC did not answer (no funds moved; try again in a few seconds)";
     const status = USER_ERROR.test(msg) ? 400 : 502;
-    return NextResponse.json({ message: friendly }, { status });
+    return corsJson({ message: friendly }, { status });
   }
 }
