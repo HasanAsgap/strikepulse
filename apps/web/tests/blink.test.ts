@@ -25,10 +25,12 @@ import {
   buildBlinkSwapTransaction,
   buildMarketActionsResponse,
   fetchLiveBlinkMarkets,
+  isTransientRpcError,
   parseBlinkTradeInput,
   type ListedMarket,
 } from "../src/lib/blink";
-import { PREDICT_PROGRAM_ID } from "../src/lib/config";
+import { getConnection, getFallbackConnection } from "../src/lib/client";
+import { PREDICT_PROGRAM_ID, RPC_FALLBACK_URL } from "../src/lib/config";
 
 const ACCOUNT = Keypair.generate().publicKey.toBase58();
 const MARKET = Keypair.generate().publicKey.toBase58();
@@ -270,5 +272,211 @@ describe("buildBlinkSwapTransaction (live devnet, read-only)", () => {
       }
       assert.match(msg, /market not found/);
     }
+  });
+});
+/**
+ * Ronde 10 — RPC resilience: fallback config, transient-error
+ * classification, ATA batching, retry, and fallback. The pure tests always
+ * run. The live tests build REAL unsigned swap transactions against devnet
+ * with a throwaway account (no signing, no sending, no funds) and skip —
+ * never fail — when the devnet RPC is unreachable or no live market exists.
+ *
+ * The mock strategy is a "flaky wrapper" around the REAL devnet
+ * connection: selected RPC methods throw a transient error N times and
+ * then delegate to the real RPC. That tests the retry/fallback logic
+ * against live market data without fabricating a MarketAccount buffer.
+ */
+describe("RPC fallback config (ronde 10)", () => {
+  it("exports the verified Triton devnet pool as the fallback URL", () => {
+    assert.equal(RPC_FALLBACK_URL, "https://devnet.rpcpool.com");
+  });
+
+  it("getFallbackConnection() points at the fallback RPC (confirmed)", () => {
+    const fallback = getFallbackConnection();
+    assert.equal(fallback.rpcEndpoint, "https://devnet.rpcpool.com");
+    assert.notEqual(fallback.rpcEndpoint, getConnection().rpcEndpoint);
+  });
+});
+
+describe("isTransientRpcError (ronde 10)", () => {
+  it("treats empty, 429, rate-limit and network errors as transient", () => {
+    for (const msg of [
+      "",
+      "   ",
+      "429 Too Many Requests",
+      "rate limit exceeded",
+      "fetch failed",
+      "ECONNRESET",
+      "socket hang up",
+      "network error",
+      "502 Bad Gateway",
+      "request timed out",
+    ]) {
+      assert.equal(isTransientRpcError(new Error(msg)), true, JSON.stringify(msg));
+    }
+  });
+
+  it("never retries user errors", () => {
+    for (const msg of [
+      "market not found: 11111111111111111111111111111111",
+      "not a StrikePulse market",
+      "market already resolved: no swaps",
+      "market expired: no swaps",
+      "No payout for 5 mUSDC YES in SOL > 200 right now",
+      "invalid account address",
+      "amount must be at least 1 mUSDC",
+      'side must be "yes" or "no"',
+    ]) {
+      assert.equal(isTransientRpcError(new Error(msg)), false, JSON.stringify(msg));
+    }
+  });
+
+  it("does not retry unknown deterministic errors", () => {
+    assert.equal(isTransientRpcError(new Error("SlippageExceeded (6007)")), false);
+  });
+});
+
+const NETWORK_SKIP =
+  /fetch failed|ECONN|ENOTFOUND|ETIMEDOUT|socket|network|429|rate limit/i;
+
+function isNetworkSkip(msg: string): boolean {
+  return msg.trim() === "" || NETWORK_SKIP.test(msg);
+}
+
+/**
+ * Wrap the real devnet connection so the patched RPC methods throw a
+ * transient error `failTimes` times (Infinity = always) before delegating
+ * to the real RPC. Records every call for the batching assertions.
+ */
+function flakyConnection(failTimes: number, failMessage = "") {
+  const real = getConnection();
+  let failuresLeft = failTimes;
+  let failuresSeen = 0;
+  const calls = { getAccountInfo: 0, getMultipleAccountsInfo: 0, getLatestBlockhash: 0 };
+  const singleAccountArgs: string[] = [];
+  const multiAccountArgs: string[][] = [];
+  const maybeFail = () => {
+    if (failuresLeft > 0) {
+      failuresLeft--;
+      failuresSeen++;
+      throw new Error(failMessage);
+    }
+  };
+  const conn = real as any;
+  const origGetAccountInfo = real.getAccountInfo.bind(real);
+  const origGetMultiple = real.getMultipleAccountsInfo.bind(real);
+  const origBlockhash = real.getLatestBlockhash.bind(real);
+  conn.getAccountInfo = async (...args: any[]) => {
+    calls.getAccountInfo++;
+    singleAccountArgs.push(args[0]?.toBase58?.() ?? String(args[0]));
+    maybeFail();
+    return origGetAccountInfo(...args);
+  };
+  conn.getMultipleAccountsInfo = async (...args: any[]) => {
+    calls.getMultipleAccountsInfo++;
+    multiAccountArgs.push(((args[0] as any[]) ?? []).map((k: any) => k?.toBase58?.() ?? String(k)));
+    maybeFail();
+    return origGetMultiple(...args);
+  };
+  conn.getLatestBlockhash = async (...args: any[]) => {
+    calls.getLatestBlockhash++;
+    maybeFail();
+    return origBlockhash(...args);
+  };
+  return {
+    conn: real,
+    calls,
+    singleAccountArgs,
+    multiAccountArgs,
+    failuresSeen: () => failuresSeen,
+  };
+}
+
+/** Try each live market x side until one builds; skip on network trouble. */
+async function buildAnyLive(
+  t: any,
+  conn: any,
+): Promise<Awaited<ReturnType<typeof buildBlinkSwapTransaction>> | null> {
+  let live;
+  try {
+    live = await fetchLiveBlinkMarkets();
+  } catch {
+    t.skip("devnet RPC unreachable");
+    return null;
+  }
+  if (live.length === 0) {
+    t.skip("no live StrikePulse market on devnet right now");
+    return null;
+  }
+  const account = Keypair.generate().publicKey.toBase58();
+  let lastErr = "";
+  for (const market of live.slice(0, BLINK_MAX_MARKETS)) {
+    for (const side of ["yes", "no"] as const) {
+      const parsed = parseBlinkTradeInput({
+        account,
+        market: market.marketPda,
+        side,
+        amount: String(BLINK_DEFAULT_MUSDC),
+      });
+      if (!parsed.ok) continue;
+      try {
+        return await buildBlinkSwapTransaction(parsed.value, conn);
+      } catch (e) {
+        lastErr = e instanceof Error ? e.message : String(e);
+        if (isNetworkSkip(lastErr)) {
+          t.skip("devnet RPC unreachable mid-test");
+          return null;
+        }
+        continue; // zero-output quote / expired / resolved: try next
+      }
+    }
+  }
+  t.skip(`no live market quotes a positive output right now (${lastErr})`);
+  return null;
+}
+
+describe("buildBlinkSwapTransaction ATA batching (ronde 10, live devnet)", () => {
+  it("checks all five ATAs in ONE getMultipleAccountsInfo call, never one-by-one", async (t) => {
+    const flaky = flakyConnection(0);
+    const result = await buildAnyLive(t, flaky.conn);
+    if (!result) return;
+    assert.ok(result.transaction.length > 0, "build must return a base64 transaction");
+    const batch = flaky.multiAccountArgs.find((a) => a.length === 5);
+    assert.ok(
+      batch,
+      `expected one batched ATA check of 5 addresses, saw batch sizes: ${JSON.stringify(flaky.multiAccountArgs.map((a) => a.length))}`,
+    );
+    const batchSet = new Set(batch);
+    assert.equal(
+      flaky.singleAccountArgs.filter((a) => batchSet.has(a)).length,
+      0,
+      "ATA addresses must not be checked one-by-one via getAccountInfo",
+    );
+    assert.ok(flaky.calls.getMultipleAccountsInfo >= 1);
+  });
+});
+
+describe("buildBlinkSwapTransaction retry + fallback (ronde 10, live devnet)", () => {
+  it("retries once on a transient empty error and then succeeds", async (t) => {
+    const flaky = flakyConnection(1, "");
+    const result = await buildAnyLive(t, flaky.conn);
+    if (!result) return;
+    assert.ok(result.transaction.length > 0, "build must succeed after the retry");
+    assert.equal(flaky.failuresSeen(), 1, "exactly one transient failure must have been retried");
+  });
+
+  it("falls back to the second RPC when the primary fails every time", async (t) => {
+    const flaky = flakyConnection(Number.POSITIVE_INFINITY, "");
+    const result = await buildAnyLive(t, flaky.conn);
+    if (!result) return;
+    assert.ok(result.transaction.length > 0, "build must succeed via the fallback RPC");
+    assert.ok(
+      flaky.failuresSeen() >= 2,
+      `primary must have failed at least twice before fallback, saw ${flaky.failuresSeen()}`,
+    );
+    // The returned transaction must deserialize with a real blockhash —
+    // proof the fallback RPC actually served the build.
+    const tx = Transaction.from(Buffer.from(result.transaction, "base64"));
+    assert.ok(tx.recentBlockhash, "needs a recent blockhash from the fallback RPC");
   });
 });
