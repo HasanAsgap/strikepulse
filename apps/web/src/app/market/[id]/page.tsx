@@ -18,6 +18,9 @@ export default function MarketPage({ params }: { params: { id: string } }) {
   const [account, setAccount] = useState<MarketAccount | null>(null);
   const [proof, setProof] = useState<unknown>(null);
   const [error, setError] = useState<string | null>(null);
+  // Trade amount lives here so the payoff visualizer's stake follows the
+  // trade input (ronde 11 P0 #3) instead of a hardcoded 5.
+  const [tradeAmount, setTradeAmount] = useState("5");
   const id = Number(params.id);
 
   useEffect(() => {
@@ -72,8 +75,8 @@ export default function MarketPage({ params }: { params: { id: string } }) {
         </p>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
-          <TradePanel market={market} />
-          {account && <PayoffVisualizer market={account} stake={5} />}
+          <TradePanel market={market} amount={tradeAmount} onAmountChange={setTradeAmount} />
+          {account && <PayoffVisualizer market={account} stake={Number(tradeAmount) || 0} />}
         </div>
 
         {market.resolved && (
