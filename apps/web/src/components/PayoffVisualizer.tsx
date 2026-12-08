@@ -66,16 +66,22 @@ export default function PayoffVisualizer({
     return pts;
   }, [market]);
 
+  // LVR in HUMAN mUSDC. expectedDailyLvr()/poolValue() work in RAW micro-units
+  // (6 dp): the old code printed the raw value with an "mUSDC" label — 1,000,000x
+  // too big (10,177,291 "mUSDC" on a 19.66 mUSDC pool, market 133632560351289,
+  // verified live 8 Dec 2026). Divide by 1e6, and show the share on the
+  // user's stake (stake now follows the trade input, see market/[id]/page).
   const lvr = (() => {
     try {
-      const total = Math.max(market.endTs.toNumber() - market.startTs.toNumber(), 1);
       const remaining = Math.max(market.endTs.toNumber() - Math.floor(Date.now() / 1000), 0);
       const lZero = i80f48ToNumber(market.lZero);
       const lEff = lZero * Math.sqrt(Math.max(remaining, 1));
-      const v = poolValue(st.price, lEff);
-      return expectedDailyLvr(st.price, lEff, remaining);
+      const poolHuman = poolValue(st.price, lEff) / 1e6;
+      const dailyHuman = expectedDailyLvr(st.price, lEff, remaining) / 1e6;
+      const stakeShare = poolHuman > 0 ? Math.min(Math.max(stake, 0) / poolHuman, 1) : 0;
+      return { daily: dailyHuman, onStake: dailyHuman * stakeShare, pool: poolHuman };
     } catch {
-      return NaN;
+      return { daily: NaN, onStake: NaN, pool: NaN };
     }
   })();
 
@@ -99,7 +105,9 @@ export default function PayoffVisualizer({
       <h3 className="mt-6 text-lg font-semibold">Dynamic liquidity L_eff = L0·√(T−t)</h3>
       <p className="mt-1 text-sm text-zinc-400">
         Liquidity decays to zero at expiry — prices move faster near the end (uniform LVR).
-        {Number.isFinite(lvr) ? ` Estimated daily LVR: ${lvr.toFixed(2)} mUSDC.` : ""}
+        {Number.isFinite(lvr.daily)
+          ? ` Estimated daily LVR: ${lvr.daily.toFixed(2)} mUSDC on a ${lvr.pool.toFixed(2)} mUSDC pool — ≈ ${lvr.onStake.toFixed(2)} mUSDC/day on your ${stake} mUSDC stake.`
+          : ""}
       </p>
       <svg viewBox={`0 0 ${W} ${H}`} className="mt-4 w-full">
         <line x1={PAD} y1={H - PAD} x2={W - PAD} y2={H - PAD} stroke="#3f3f46" />
