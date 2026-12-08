@@ -51,4 +51,12 @@ jobs:
           git config user.email "strikepulse-bot@users.noreply.github.com"
           git add proofs/
           git diff --cached --quiet || git commit -m "resolver: roll + resolve $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          # Rebase onto any commits that landed while the resolver was
+          # running (worker pushes, other resolver runs) so the push does
+          # not fail with "fetch first". Verified 8 Dec 2026: a dispatch
+          # run rolled + resolved fine but its push was rejected because
+          # three worker commits landed mid-run. If the rebase itself
+          # conflicts, abort and let the next run regenerate the proofs
+          # (the worker is idempotent).
+          git pull --rebase origin main || git rebase --abort
           git push
