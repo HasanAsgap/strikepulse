@@ -6,6 +6,8 @@ import { splitMarkets } from "@/lib/markets";
 import MarketsList from "@/components/MarketsList";
 import BurnerBar from "@/components/BurnerBar";
 import LiquidationsFeed from "@/components/LiquidationsFeed";
+import PerpsWidget from "@/components/PerpsWidget";
+import VenuesOracleBadge from "@/components/VenuesOracleBadge";
 
 /**
  * Homepage — server-rendered stats + latest resolved proofs.
@@ -140,6 +142,28 @@ export default async function Home() {
             automatically. Prices refresh every 15 s.
           </p>
           <MarketsList initialMarkets={error ? undefined : markets} />
+        </section>
+
+        <section className="mt-10">
+          <h2 className="text-xl font-semibold">Perps — live data + hedge simulator</h2>
+          <p className="mt-1 text-sm text-zinc-500">
+            Live OKX perps reference for SOL / BTC / ETH plus an interactive hedge simulator (SIMULATION — no real
+            perp trade, no position, no funds move). The second-venue and oracle badge below shows the Pyth
+            on-chain price against the mainnet reference.
+          </p>
+          <div className="mt-4">
+            <PerpsWidget />
+          </div>
+        </section>
+
+        <section className="mt-10 rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
+          <h2 className="text-xl font-semibold">Venues &amp; oracle</h2>
+          <p className="mt-1 text-sm text-zinc-500">
+            Pyth on-chain (devnet) vs second venue (Jupiter / CoinGecko mainnet reference) with oracle age.
+          </p>
+          <div className="mt-4">
+            <VenuesOracleBadge />
+          </div>
         </section>
 
         <section className="mt-10">
