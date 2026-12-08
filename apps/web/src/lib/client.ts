@@ -14,11 +14,20 @@ import { Connection, PublicKey } from "@solana/web3.js";
 import { AnchorProvider, Wallet } from "@anchor-lang/core";
 import { PmAmmClient } from "@pm-amm/sdk";
 import type { Keypair } from "@solana/web3.js";
-import { CLUSTER, PREDICT_PROGRAM_ID, RPC_URL, USDC_MINT } from "./config";
+import { CLUSTER, PREDICT_PROGRAM_ID, RPC_FALLBACK_URL, RPC_URL, USDC_MINT } from "./config";
 import { keypairWallet } from "./burner";
 
 export function getConnection(): Connection {
   return new Connection(RPC_URL, "confirmed");
+}
+
+/**
+ * Ronde 10 — fallback RPC connection (Triton public devnet pool, keyless).
+ * Used ONLY after the primary RPC fails transiently (see lib/blink.ts
+ * withBlinkRpcRetry). Same commitment as the primary.
+ */
+export function getFallbackConnection(): Connection {
+  return new Connection(RPC_FALLBACK_URL, "confirmed");
 }
 
 export function readOnlyClient(connection?: Connection): PmAmmClient {
