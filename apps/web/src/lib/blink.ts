@@ -72,6 +72,25 @@ export const HEAVY_COMPUTE_UNITS = 1_400_000;
 /** Max attempts for an RPC-dependent Blink build/list (2× primary, 2× fallback). */
 export const BLINK_RPC_MAX_ATTEMPTS = 4;
 
+/**
+ * Ronde 11 P0 #2 — CORS headers every Blink response must carry, so
+ * cross-origin clients (dial.to, Phantom, Solflare, X) pass the preflight
+ * and can read the action. Mirrored in next.config.js (edge layer) — keep
+ * the two in sync. `*` origin is correct here: the action is public, the
+ * wallet signs, and this route never reads cookies or auth.
+ */
+export const BLINK_CORS_HEADERS: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
+  "Access-Control-Allow-Headers":
+    "Content-Type, Authorization, X-Action-Version, X-Blockchain-Ids, Solana-Client, Accept, Accept-Encoding, Accept-Language",
+  "Access-Control-Expose-Headers": "X-Action-Version, X-Blockchain-Ids",
+  "Access-Control-Max-Age": "86400",
+  "X-Action-Version": "2.1.1",
+  // Solana devnet chain id — the demo cluster (see lib/config).
+  "X-Blockchain-Ids": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+};
+
 // ---- Ronde 10: transient-error classification + retry with fallback --------
 
 /**
@@ -107,8 +126,12 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
  * fallback RPC (same backoff). Only transient errors are retried; a user
  * error throws immediately. The step must be idempotent — Blink builds and
  * market lists only read and assemble, never sign or send.
+ *
+ * Exported (ronde 11) so the route can wrap the single-market GET read
+ * (?market=) in the same retry — the list + POST paths already use it
+ * internally via fetchLiveBlinkMarkets / buildBlinkSwapTransaction.
  */
-async function withBlinkRpcRetry<T>(
+export async function withBlinkRpcRetry<T>(
   fn: (conn: Connection) => Promise<T>,
   primary: Connection,
 ): Promise<T> {
