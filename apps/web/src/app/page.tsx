@@ -1,4 +1,4 @@
-import { headers } from "next/headers";
+import { getMarketsSnapshot } from "@/lib/markets-snapshot";
 import Link from "next/link";
 import { CLUSTER, MARKET_ASSETS, MARKET_DURATIONS } from "@/lib/config";
 import type { ListedMarket } from "@/lib/markets";
@@ -22,32 +22,29 @@ import VenuesOracleBadge from "@/components/VenuesOracleBadge";
  */
 export const dynamic = "force-dynamic";
 
-async function loadMarketsServerSide(): Promise<{ markets: ListedMarket[]; error: string | null }> {
-  try {
-    const host = headers().get("host");
-    const site = process.env.NEXT_PUBLIC_SITE_URL;
-    const base =
-      site ??
-      (host
-        ? `${host.includes("localhost") || host.includes("127.0.0.1") ? "http" : "https"}://${host}`
-        : "https://strikepulse.vercel.app");
-    const res = await fetch(`${base}/api/markets`, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(15000),
-    });
-    if (!res.ok) return { markets: [], error: `markets API returned HTTP ${res.status}` };
-    const body = (await res.json()) as { ok: boolean; markets?: ListedMarket[]; error?: string };
-    if (!body.ok || !Array.isArray(body.markets)) {
-      return { markets: [], error: body.error ?? "markets API error" };
-    }
-    return { markets: body.markets, error: null };
-  } catch (e) {
-    return { markets: [], error: e instanceof Error ? e.message : String(e) };
-  }
-}
-
+/**
+ * Homepage data — a KV snapshot of the on-chain market list, NOT a
+ * self-HTTP fetch. The old loadMarketsServerSide() fetched /api/markets
+ * over HTTP on every render, and /api/markets read the whole chain
+ * (2.8-4.8 s), so TTFB was 3-5 s. getMarketsSnapshot() serves the same
+ * real on-chain data from a Vercel KV snapshot (30 s fresh,
+ * stale-while-revalidate), so the initial render is <1.5 s. The
+ * snapshot carries cachedAt + stale; the UI shows the snapshot age
+ * honestly and MarketsList keeps polling /api/markets every 15 s.
+ */
 export default async function Home() {
-  const { markets, error } = await loadMarketsServerSide();
+  let markets: ListedMarket[] = [];
+  let error: string | null = null;
+  let cachedAt: string | null = null;
+  let stale = false;
+  try {
+    const snap = await getMarketsSnapshot();
+    markets = snap.markets;
+    cachedAt = snap.cachedAt;
+    stale = snap.stale;
+  } catch (e) {
+    error = e instanceof Error ? e.message : String(e);
+  }
   const { live, awaiting, legacy, resolved } = splitMarkets(markets);
   const yes = resolved.filter((m) => m.winner === "yes").length;
   const no = resolved.filter((m) => m.winner === "no").length;
@@ -114,6 +111,12 @@ export default async function Home() {
                   </>
                 )}
               </p>
+              {cachedAt && (
+                <p className="mt-2 text-xs text-zinc-500">
+                  Market data as of {new Date(cachedAt).toLocaleTimeString()} (live snapshot,
+                  refreshes every 15 s){stale ? " — refreshing…" : ""}
+                </p>
+              )}
               {latestResolved.length > 0 && (
                 <div className="mt-4">
                   <h2 className="text-sm font-semibold text-zinc-400">Latest resolved proofs</h2>
