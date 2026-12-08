@@ -33,6 +33,7 @@ const { Connection, Keypair, PublicKey } = require("@solana/web3.js");
 const { AnchorProvider, Wallet } = require("@anchor-lang/core");
 const { PmAmmClient } = require("@pm-amm/sdk");
 const { evaluateResolveGuard, formatDecisionLog } = require("./resolver-lib.cjs");
+const { evaluateRollGuard, formatRollGuardLog } = require("./roll-guard.cjs");
 const {
   PDA_AUTHORITY,
   isPdaAuthority,
@@ -327,6 +328,13 @@ async function main() {
 
   await ensureFunds(conn, kp.publicKey);
 
+  // ROLL GUARD (8 Dec 2026 drain: 14.35 -> 0.0065 SOL in ~7h): no market
+  // creation while the builder is below the 1 SOL reserve. Resolves below
+  // still run — they cost fee only and keep live markets settling.
+  const rollGuard = evaluateRollGuard(await conn.getBalance(kp.publicKey));
+  console.log(formatRollGuardLog(rollGuard));
+  const canRoll = rollGuard.ok;
+
   const all = await withRateLimitRetry(() => client.fetchAllMarkets(443), "fetchAllMarkets");
   // Dual authority: builder-authority markets (legacy, incl. the 3 live
   // ones expiring 7 Dec 19:52 WIB — NEVER moved to the PDA) AND
@@ -374,6 +382,8 @@ async function main() {
       // markets at 0.05 SOL each (~1.8 SOL/hour; 281 live duplicates by
       // 8 Dec 15:20 WIB). +/-300s matches real markets without confusing
       // the 900/3600/86400 buckets (gaps are far larger than 300s).
+      // Roll guard (worker/roll-guard.cjs) adds a low-balance HOLD on top:
+      // no creates while the builder is below the 1 SOL reserve.
       const live = ours.some(
         ({ account }) =>
           !account.resolved &&
@@ -384,6 +394,10 @@ async function main() {
       if (live) continue;
       const end = now + duration;
       const name = marketName(asset, strike, end);
+      if (!canRoll) {
+        console.log(`roll guard HOLD ${name}: ${rollGuard.reason} (no createMarket call)`);
+        continue;
+      }
       if (DRY_RUN) {
         console.log(`[dry-run] would create ${name}`);
         continue;
