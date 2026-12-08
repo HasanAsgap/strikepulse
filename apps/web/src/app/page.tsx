@@ -147,8 +147,9 @@ export default async function Home() {
           <p className="mt-1 text-sm text-zinc-500">
             Real CEX perps liquidations for SOL / BTC / ETH (mainnet read-only
             reference — the demo itself runs on devnet). Source: OKX, with
-            Binance as fallback; cached persistently so the feed survives a
-            source outage.
+            Binance as fallback; served from an in-memory last-known-good
+            cache when the source is briefly unreachable (KV/Blob not
+            provisioned yet).
           </p>
           <div className="mt-4">
             <LiquidationsFeed />
