@@ -65,7 +65,7 @@ const ASSETS = ["SOL", "BTC", "ETH"];
 // PDA-duplicate bug below. 1h is SOL-only (see roll loop); 24h stays
 // for all assets via PDA (3/day, 0.05 SOL each).
 const DURATIONS = [3600, 86400];
-const SEED_USDC = 20;
+const SEED_USDC = 0.1; // EMERGENCY 9 Des 17:50 WIB: faucet pm-amm DOWN, mUSDC 7.48 — seed kecil agar demo tetap live sampai faucet kembali; kembalikan ke 20 bila mUSDC >= 100
 const STRIKE_STEP = { SOL: 1, BTC: 100, ETH: 10 };
 const FEEDS = {
   SOL: "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
