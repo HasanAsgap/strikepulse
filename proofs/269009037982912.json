@@ -1,0 +1,32 @@
+{
+  "marketId": 269009037982912,
+  "marketPda": "HN7mTfFzjRu8vKUrMTDhdADo3gCvdpjnDSXJdaGjcwTx",
+  "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
+  "resolution": "pda-vaa",
+  "name": "ETH > 1430.00 @ 2026-12-09T02:44:58Z",
+  "asset": "ETH",
+  "strike": 1430,
+  "endTs": 1796784298,
+  "side": "no",
+  "pyth": {
+    "source": "hermes",
+    "asset": "ETH",
+    "feedId": "ff61491a931112ddf1bd8147cd1b641375f79f5825126d665480874634fd0ace",
+    "publishTime": 1796784298,
+    "price": 1414.74984118,
+    "rawPrice": "141474984118",
+    "expo": -8,
+    "conf": 0.97715882,
+    "vaa": "UE5BVQEAAAABJAEAAAABAwBB1WKZSa+wEJWOG8vguT+us2jXKAcLfnFy8wRCugStyxBbQ8QVe/EAgDNm6RCjRukJsLwAGgY+5oK/CSNanU5hAQGfj8YpmaIh9+ZT1zMpoOu0vDm5Tl8/KyINKBwfG9zHSTudw7P2BpKN1VKaOjHjsz9DTFQlBJjehwp8Va7iv5q/AALXA86xTS8My85ifKqwTc4prVmbaAWXWTGshLUAEQIYZx2IW1M20JHBuJq7JpwmUmG9M31KIC9w+jf/57ST3hfOAWsYwKoAAAAAABpQeXRobmV0UHl0aG5ldFB5dGhuZXRQeXRobmV0UHl0aAAAAAhd7w1IAEFVV1YAAAAACF3vDUgAAAAACHPTEW+LR8ZrvT9KKt8hReK+slwBAFUA/2FJGpMREt3xvYFHzRtkE3X3n1glEm1mVICHRjT9Cs4AAAAg8JDwtgAAAAAF0waq////+AAAAABrGMCqAAAAAGsYwKkAAAAhNuBQGAAAAAAFSgDcDK5/egvRm/61K7qUayfi5tnRIOvNrwN8PE/WgdpDFcSjGX+5G+QDPyPoBn73jQBxBdhT9tEoTEnu5DITOupx7MTXG7Y+UTKSBpr0SaIRRKGOACj/ldzZCSXQH1qhfrWfFTaKgYPgDt6JU98KaWUwXGno0ZTOzrbkxulyZMt42PXBw4/iyzYVx/xfpdp3IIAssZl1fdoKFALmrWSfH1cLIuClh2IVbH+efyDg5xQTKZLwca2zPdc+eTtgCiZOFiCx/1kBhfzNo1xu/8e1QyfI2+lQluHh5VKfQRuRDMjXUt1qpsne02tgC675Tn3gsBSLdQ==",
+    "vaaEncoding": "base64",
+    "hermesUrl": "https://hermes.pyth.network/v2/updates/price/1796784298?ids[]=ff61491a931112ddf1bd8147cd1b641375f79f5825126d665480874634fd0ace&encoding=base64",
+    "account": "7v1cSRiqB86CSTnoU2WgawpyyqWgoauNjEUvgiamYRaY"
+  },
+  "resolveSignature": "2Y4uAQNn1N92dG812BqLL6oaTLUr47jXuCHBFfj3zacLyYMG2idaaGWowrPqh5es3sNSZnBABoAsjB5jTj4oab4h",
+  "resolveSignatures": [
+    "54HJshDxhmPSziZd1hHbd7hr5dJQnuF8iYT5VTqZzRXkJzPzeA5hcX6BW29vtDP7CAYAoyQFVt5r3ByrcqQay73C",
+    "2Y4uAQNn1N92dG812BqLL6oaTLUr47jXuCHBFfj3zacLyYMG2idaaGWowrPqh5es3sNSZnBABoAsjB5jTj4oab4h"
+  ],
+  "resolvedAt": "2026-12-09T02:48:34.743Z",
+  "verify": "Verify: GET https://hermes.pyth.network/v2/updates/price/1796784298?ids[]=ff61491a931112ddf1bd8147cd1b641375f79f5825126d665480874634fd0ace&encoding=base64 — the returned price at publish_time 1796784298 must match pyth.price, and the VAA must match pyth.vaa."
+}
