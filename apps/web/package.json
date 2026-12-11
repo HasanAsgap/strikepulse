@@ -33,5 +33,5 @@
     "start": "next start",
     "test": "tsx --test tests/*.test.ts"
   },
-  "version": "0.1.0"
+  "version": "0.1.1"
 }
