@@ -1,0 +1,27 @@
+{
+  "marketId": 96661060187220,
+  "marketPda": "E74JSSEnLahqmTUNLYR6hGk7o3PbHMuJocPueym7pzE9",
+  "authority": "HJKWCM9SNnLrz6WDAt5YZfqpR5ZKFQbdSDCUMuFDJyvW",
+  "resolution": "legacy",
+  "name": "SOL > 57.00 @ 2026-12-11T23:32:51Z",
+  "asset": "SOL",
+  "strike": 57,
+  "endTs": 1797031974,
+  "side": "yes",
+  "pyth": {
+    "source": "hermes",
+    "asset": "SOL",
+    "feedId": "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+    "publishTime": 1797031974,
+    "price": 57.17405127,
+    "rawPrice": "5717405127",
+    "expo": -8,
+    "conf": 0.01594873,
+    "vaa": "UE5BVQEAAAABJAEAAAABAwACTGVM/j2icjpwEjVJ5LzP94wO7/07g4ybGJObXITgqX1z6puI7eHZk2Ht4PRfvL2XGE2cVNulnF6Bb+HPcUY5AQF2QNmKjhB3p0isvrVQvi4s4dG+3AR+g7IcOIeWHAfEsCPd6fTNO//Gl997Ucd9V+4cN+RsO7OO9kPL9nqnD8bYAAKqUNdYJE4+83SjK/5qoySCvsEj29iItE63WYs5NwXysgysTfbkkIlMGc2XmK6x2YRuhG5OmXfGgqByEhFZFEFgAGsciCYAAAAAABpQeXRobmV0UHl0aG5ldFB5dGhuZXRQeXRobmV0UHl0aAAAAAheOqL4AEFVV1YAAAAACF46ovgAAAAA8TkEQcHdyNfzCfo+8+MO3agmcGYBAFUA7w2Lb9os66QdoV1AldHaOSoNL47Qxse8D0z6yMKAtW0AAAABVMitxwAAAAAAGFX5////+AAAAABrHIgmAAAAAGsciCUAAAABU4rOtgAAAAAAE3jADOsKGQzt5kaN+uDe2RIK0UTcDCAfGm6M49kzmJ3JlsrfrL7rgrHR7dA/Irre/wD/jLT7PtbrlMqrPKhV81V0kuQLyXtgBecq/V93ukET+FlMX6t7ilHSdfDskMT6PObGMBKe/jqEcfGuTcSOT7zD7a8OgKlMgNbkQ4QMTkvGacDZuLHcAXtX3N9WxOBGycRCkl/6Mp/xUROI+aBy3QC9Hvdg0G7V8/NjUMO2kGDEzkezhFs9psKSHhPJ1H81x1VaVXLAcUd6vyALC4Ur2sCHezKvkO8QNuPRDEo/WqazWeNs1B9jc9xiFQRqJJ/f/4M7VA==",
+    "vaaEncoding": "base64",
+    "hermesUrl": "https://hermes.pyth.network/v2/updates/price/1797031974?ids[]=ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d&encoding=base64"
+  },
+  "resolveSignature": "PNhYw7UnVk2zBvnMWNXnAJsn3cn3yBVK7nenRsreGZm6weG8d87FSbrScSZjsV5PAdK72bmWpDzKZo5GrRZXudg",
+  "resolvedAt": "2026-12-11T23:38:12.542Z",
+  "verify": "Verify: GET https://hermes.pyth.network/v2/updates/price/1797031974?ids[]=ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d&encoding=base64 — the returned price at publish_time 1797031974 must match pyth.price, and the VAA must match pyth.vaa."
+}
