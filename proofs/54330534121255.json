@@ -1,0 +1,26 @@
+{
+  "marketId": 54330534121255,
+  "marketPda": "3AtDVZkivVRNPBuhksrYotNjmqWwDoNZbD924gDqY7xD",
+  "authority": "Dra4HNucn8ZzpTWM3M4Exanrqd9m5kVayjUkFJLEh8Hm",
+  "resolution": "pda-push",
+  "name": "SOL > 58.00 @ 2026-12-14T08:47:41Z",
+  "asset": "SOL",
+  "strike": 58,
+  "endTs": 1797238061,
+  "side": "no",
+  "pyth": {
+    "source": "onchain-push",
+    "asset": "SOL",
+    "feedId": "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+    "publishTime": 1797238075,
+    "price": 57.31188407,
+    "rawPrice": "5731188407",
+    "expo": -8,
+    "conf": 0.01384794,
+    "account": "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE",
+    "slot": 532926760
+  },
+  "resolveSignature": "2Ugny7anojoJ9DbeKppWUdprXkZfDJhTWfmJLjCrBx7L4LbD7qi3nk9yDxpCPW4ZBVVmaH2qYD1RHUKk43vrSdSp",
+  "resolvedAt": "2026-12-14T08:48:05.125Z",
+  "verify": "Verify (on-chain push): read account 7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE at slot 532926760 via devnet RPC getAccountInfo — it must be a PriceUpdateV2 owned by the Pyth receiver rec5EKMGg6MxZYaMdyBfgwp4d5rB9T1VQH5pJv5LtFJ, holding feed ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d with publish_time 1797238075 and price 5731188407 * 10^-8. Note: publish_time is the latest sponsored update, not necessarily the exact endTs second (devnet SOL/BTC update ~every minute; ETH can lag hours). A Pyth API key upgrades this to an exact price-at-timestamp Hermes proof with VAA."
+}
